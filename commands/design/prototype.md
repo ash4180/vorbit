@@ -1,78 +1,73 @@
 ---
-description: Generate UI prototype fast. Creates branch, components, mock data.
+description: Generate UI prototype fast. Creates page/feature with mock data.
 argument-hint: [feature name]
-allowed-tools: Read, Write, Edit, Bash, Grep, Glob
+allowed-tools: Read, Write, Edit, Bash, Grep, Glob, AskUserQuestion, Notion
 ---
 
 Create a prototype for: $ARGUMENTS
+
+Use the **prototype** skill for patterns and structure.
 
 ## SPEED IS PRIORITY
 
 Skip documentation. Skip over-engineering. Generate working UI fast.
 
-## Setup
+## Step 1: Detect Framework
 
-1. Detect project framework:
-   - package.json with react → React
-   - package.json with vue → Vue
-   - package.json with svelte → Svelte
-   - No framework → vanilla HTML/CSS
+Check `package.json`:
+- `react` → React/TSX
+- `vue` → Vue SFC
+- `svelte` → Svelte
+- None → Vanilla HTML/CSS
 
-2. Create branch:
-   ```bash
-   git checkout -b prototype/$ARGUMENTS
-   ```
-
-## Generate Prototype
-
-### Analyze Existing Patterns
+## Step 2: Analyze Existing Patterns
 
 Scan codebase for:
-- Component structure (where components live)
+- Where pages/routes live
+- Component structure
 - Styling approach (CSS modules, Tailwind, styled-components)
-- State management pattern
-- API structure (for mock data shape)
+- Existing UI components to reuse
 
-### Create Components
+## Step 3: Create Prototype
 
-For each screen/view in the flow:
+**RULE: If ANY requirement is unclear, use AskUserQuestion.**
 
-1. Create component file matching project patterns
-2. Use existing UI components if available
-3. Add mock data (inline or JSON file)
-4. Include basic interactivity
+For the feature:
+1. Create page/route component matching project patterns
+2. Create feature-specific components under the page folder
+3. Create `mocks/` folder under the feature with JSON files
+4. Compose using existing UI components (buttons, cards, inputs)
 
-### Mock Data Strategy
-
-Keep it simple - inline mocks or colocated JSON:
-
-```typescript
-// Inline mock (simplest)
-const MOCK_USERS = [{ id: 1, name: "Test" }];
-
-// Or colocated JSON file
-import mockData from './mocks/users.json';
+Structure:
+```
+src/pages/[Feature]/
+├── index.tsx           # Main page
+├── components/         # Feature-specific components
+└── mocks/              # Mock data (delete when implementing real API)
+    └── data.json       # Shape matches API response
 ```
 
-**Shape must match expected API response** for easy swap later.
+## Mock Data Rules
 
-## Rules
+- Mock folder under feature: `pages/Feature/mocks/`
+- JSON filename = endpoint: `users.json` → `/api/users`
+- Mock shape MUST match expected API response
+- Add TODO comment: `// TODO: Replace with useSWR('/api/...')`
+- Use realistic data (real names, valid emails)
 
-1. **Use existing components** - Don't recreate buttons, inputs, etc.
-2. **Match project style** - Follow existing patterns exactly
-3. **Simple mocks only** - Inline or JSON, no complex mock services
-4. **Minimal code** - Just enough to demonstrate the flow
-5. **No tests yet** - Tests come in implementation phase
+## Report
 
-## Output
+```
+Created:
+- src/pages/Feature/index.tsx
+- src/pages/Feature/components/...
+- src/pages/Feature/mocks/...
 
-Report:
-- Branch name: `prototype/$ARGUMENTS`
-- Files created (list paths)
-- How to preview: (based on detected framework's dev command or open HTML file directly)
-- **Mock data locations** (files/components with mock data)
+Mock data (delete mocks/ when implementing real API):
+- mocks/data.json → GET /api/...
 
-Next:
-- Review prototype with team
-- `/vorbit:implement:epic` for implementation plan
-- `/vorbit:implement:implement` to build real version
+Used existing components:
+- [list]
+
+Next: Review with team, then /vorbit:implement:epic
+```
