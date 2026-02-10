@@ -1,45 +1,52 @@
 #!/bin/bash
-# Stop hook - triggers one reflection turn at session end for learning capture
-# Pattern: same as loop-controller.sh (state file prevents infinite loops)
-# - First stop: create state file, output reflection prompt, exit 1 (one more turn)
-# - Second stop: delete state file, exit 0 (allow exit)
-# - Loop active: exit 0 immediately (skip mid-loop)
+# Stop hook - ensures the learning rules file is installed at ~/.claude/rules/
+# This enables mid-session correction capture (always-on).
 
 set -euo pipefail
 
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-STATE_FILE="$PROJECT_ROOT/.claude/.learn-reflect-state.json"
-LOOP_STATE="$PROJECT_ROOT/.claude/.loop-state.json"
+RULES_DIR="$HOME/.claude/rules"
+RULES_FILE="$RULES_DIR/vorbit-learning.md"
+PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(dirname "$(dirname "$(realpath "$0")")")}"
+RULES_SOURCE="$PLUGIN_ROOT/hooks/scripts/vorbit-learning-rules.md"
+RULES_MARKER="vorbit-learning-rules"
 
-# If loop-controller is active, skip reflection (mid-loop, not session end)
-if [[ -f "$LOOP_STATE" ]]; then
-  LOOP_ACTIVE=$(jq -r '.active // false' "$LOOP_STATE" 2>/dev/null || echo "false")
-  if [[ "$LOOP_ACTIVE" == "true" ]]; then
-    exit 0
-  fi
-fi
+# Consume stdin (stop hook protocol)
+cat > /dev/null
 
-# Second invocation: reflection already happened, allow stop
-if [[ -f "$STATE_FILE" ]]; then
-  rm -f "$STATE_FILE"
+# Already installed — nothing to do
+if grep -q "$RULES_MARKER" "$RULES_FILE" 2>/dev/null; then
   exit 0
 fi
 
-# First invocation: request one reflection turn
-CLAUDE_OUTPUT=$(cat)
+# Install rules file
+mkdir -p "$RULES_DIR"
+if [[ -f "$RULES_SOURCE" ]]; then
+  cp "$RULES_SOURCE" "$RULES_FILE"
+else
+  cat > "$RULES_FILE" << 'RULES_EOF'
+# Vorbit: Real-Time Learning Triggers
 
-# Create state file
-mkdir -p "$(dirname "$STATE_FILE")"
-echo '{"reflectRequested":true,"timestamp":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'"}' > "$STATE_FILE"
+Watch for these patterns during every session. When detected, follow the learn skill's Correction Capture mode.
 
-# Ensure learnings directory exists
-mkdir -p "$PROJECT_ROOT/.claude/learnings"
+## When to Trigger
 
-# Output instruction for the agent
-echo ""
-echo "Use the **learn** skill in capture mode."
-echo "Reflect on this session and capture any learnings worth remembering."
-echo ""
+1. **User correction detected** — user says: "no", "wrong", "that's not right", "error", "still error", "not working", "broken", "nope", "roll back", "revert"
+2. **Repeated failure** — you tried the same approach 2-3 times and it still fails
+3. **Both conditions present** AND you then find a fix that works
 
-# Block stop to give agent one reflection turn
-exit 1
+## What to Do
+
+After fixing the problem:
+1. Use `AskUserQuestion` to ask if user wants root cause analysis
+2. If yes: determine if the root cause is unclear CLAUDE.md, missing knowledge, skill gap, or script bug
+3. Use `AskUserQuestion` to confirm the exact file path and content before writing
+4. Write the learning to the confirmed location
+5. Resume the primary task
+
+Never skip user confirmation. Never write without asking. Always present the exact content you plan to write.
+RULES_EOF
+fi
+echo "" >> "$RULES_FILE"
+echo "<!-- $RULES_MARKER -->" >> "$RULES_FILE"
+
+exit 0
