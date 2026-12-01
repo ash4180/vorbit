@@ -174,6 +174,25 @@ def test_projected_explore_uses_the_agents_own_solution_page(agent_name):
     assert "Claude canvas" not in explore
 
 
+@pytest.mark.parametrize(
+    ("label", "teach_file", "concept_path"),
+    [
+        ("claude", CANONICAL_SKILLS / "teach" / "SKILL.md", "../concept/SKILL.md"),
+        ("codex", CODEX_SKILLS / "vorbit-shared" / "workflows" / "teach.md", "../../vorbit-concept/SKILL.md"),
+        ("gemini", GEMINI_SKILLS / "vorbit-shared" / "workflows" / "teach.md", "../../vorbit-concept/SKILL.md"),
+    ],
+)
+def test_teach_picture_lesson_draws_with_the_concept_skill(label, teach_file, concept_path):
+    """A picture lesson is a row of checked concept frames, not hand-drawn
+    pictures. Hand-drawn SVG is where the old-style drawings came from."""
+    teach = teach_file.read_text()
+    picture_lesson = teach.split("## Mode 3: Picture Lesson", 1)[1].split("\n## ", 1)[0]
+
+    assert concept_path in picture_lesson, f"{label}: picture lesson must read the concept skill"
+    assert "check" in picture_lesson, f"{label}: picture lesson must run the concept check"
+    assert "SVG" not in picture_lesson, f"{label}: picture lesson must not draw its own SVG"
+
+
 def test_agent_neutral_references_do_not_drift():
     codex_references = CODEX_SKILLS / "vorbit-shared" / "references"
     gemini_references = GEMINI_SKILLS / "vorbit-shared" / "references"
