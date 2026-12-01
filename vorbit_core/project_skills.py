@@ -48,7 +48,6 @@ PROJECTED_SKILLS: dict[str, str] = {
     "implement": "implement",
     "review": "review",
     "pr-watch": "pr-watch",
-    "implement-cleanup-mocks": "cleanup-mocks",
     "prepare-pr": "prepare-pr",
     "ux": "ux",
     "ui-patterns": "ui-patterns",
@@ -57,7 +56,6 @@ PROJECTED_SKILLS: dict[str, str] = {
 
 AGENT_DIR_NAME: dict[str, str] = {
     "review": "vorbit-code-review",
-    "implement-cleanup-mocks": "vorbit-cleanup-mocks",
 }
 
 ASSET_DIRS = ("references", "examples", "scripts")
@@ -146,10 +144,6 @@ def _rules(agent: dict[str, str]) -> list[tuple[re.Pattern[str], object]]:
         lit(
             "../_shared/execution-contract.md",
             "../references/execution-contract.md",
-        ),
-        lit(
-            "../_shared/mock-registry.md",
-            "../references/mock-registry.md",
         ),
         lit(
             "../_shared/spec-files.md",
@@ -324,7 +318,6 @@ def _workflow_path(agent_key: str, canonical_name: str) -> Path:
 MIRRORED_SHARED: tuple[str, ...] = (
     "execution-contract.md",
     "glossary.md",
-    "mock-registry.md",
     "pre-existing-findings.md",
     "spec-files.md",
 )
