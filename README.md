@@ -44,7 +44,6 @@ Run them in this order, or pick the one you need.
 | `/vorbit:ticket` | Posts one short Linear ticket per story. |
 | `/vorbit:implement:implement` | Writes the code test first, one task at a time. Add `--loop` for the whole plan. |
 | `/vorbit:implement:code-review` | Reviews the code without changing it. Findings come ranked by severity. |
-| `/vorbit:implement:cleanup-mocks` | Connects the real backend, then removes the mock data. |
 
 ### Test and ship
 
