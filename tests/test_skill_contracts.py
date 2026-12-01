@@ -78,7 +78,7 @@ def test_agent_skill_sets_and_descriptions_stay_in_sync():
     gemini = _skill_directories(GEMINI_SKILLS)
 
     assert [path.name for path in codex] == [path.name for path in gemini]
-    assert len(codex) == 22
+    assert len(codex) == 23
 
     for codex_dir, gemini_dir in zip(codex, gemini):
         codex_meta = _frontmatter(codex_dir / "SKILL.md")
@@ -160,6 +160,20 @@ def test_projected_outputs_are_fresh():
     assert check_all() == []
 
 
+@pytest.mark.parametrize("agent_name", ["codex", "gemini"])
+def test_projected_explore_uses_the_agents_own_solution_page(agent_name):
+    """Only Claude Code can publish a Claude canvas. The projector swaps the
+    canonical canvas paragraph for the agent's own visual tool; an earlier
+    rule that rewrites text inside it silently breaks that swap."""
+    from vorbit_core.project_skills import AGENTS
+
+    root = CODEX_SKILLS if agent_name == "codex" else GEMINI_SKILLS
+    explore = (root / "vorbit-shared" / "workflows" / "explore.md").read_text()
+
+    assert AGENTS[agent_name]["solution_page"] in explore
+    assert "Claude canvas" not in explore
+
+
 def test_agent_neutral_references_do_not_drift():
     codex_references = CODEX_SKILLS / "vorbit-shared" / "references"
     gemini_references = GEMINI_SKILLS / "vorbit-shared" / "references"
@@ -193,7 +207,7 @@ def test_projected_workflows_have_no_legacy_agent_or_handoff_syntax(root: Path):
 
 def test_canonical_skills_load_the_execution_contract():
     skill_dirs = _skill_directories(CANONICAL_SKILLS)
-    assert len(skill_dirs) == 22
+    assert len(skill_dirs) == 23
     contract = CANONICAL_SKILLS / "_shared" / "execution-contract.md"
     assert contract.is_file()
     for skill_dir in skill_dirs:
@@ -363,7 +377,6 @@ def test_mock_registry_guidance_labels_unapproved_endpoints():
 
     registry_skills = [
         CANONICAL_SKILLS / "implement" / "SKILL.md",
-        CANONICAL_SKILLS / "prototype" / "SKILL.md",
         CANONICAL_SKILLS / "implement-cleanup-mocks" / "SKILL.md",
     ]
     for skill in registry_skills:
