@@ -39,12 +39,7 @@ For branches without design files, the skill still handles PR body generation an
    - If yes → Phase 3 will handle stripping
    - If no → Skip Phase 3
 
-5. **Check mock data (informational):**
-   - Does the resolved project mock registry (fallback `.vorbit/mock-registry.json`) contain entries?
-   - If yes → Warn: "Mock data detected. Consider running `$vorbit-cleanup-mocks` first."
-   - Don't block — just inform
-
-6. **Redundant comment gate (hard block):**
+5. **Redundant comment gate (hard block):**
    - Get the diff scope: `git diff {base-branch}...HEAD --name-only -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.py' '*.go'`
    - If the file list is empty → skip this step.
    - Use `pr-review-toolkit:comment-analyzer` when available; otherwise inspect only comment lines added or modified by the diff locally. Do not fail merely because that named agent is absent.
@@ -56,7 +51,7 @@ For branches without design files, the skill still handles PR body generation an
 
      Output a per-file list: `path:line — one-line reason`. Findings only, no remediation suggestions.
      ```
-   - **No findings → continue to step 7.**
+   - **No findings → continue to step 6.**
    - **Findings present → block via plain-text chat questions:**
      ```
      Redundant comments found in {N} files:
@@ -71,7 +66,7 @@ For branches without design files, the skill still handles PR body generation an
    - **Option 2** → **STOP**: "Skill stopped. Clean up the listed comments and re-run `/prepare-pr`."
    - **Option 3** → Print the full report, then re-ask.
 
-7. **Release evidence gate:**
+6. **Release evidence gate:**
    - If blocking review findings remain, stop. Preparing a PR is not a way to bypass verification.
    - Do not run tests here. Phase 4 runs the full CI checks after the rebase, on the code that will be pushed.
 
