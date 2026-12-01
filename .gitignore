@@ -22,3 +22,6 @@ __pycache__/
 settings.local.json
 CLAUDE.md
 vorbit_hooks.egg-info
+
+# Skill downloads (built by vorbit_core.bundle_skills)
+dist/

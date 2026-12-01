@@ -1,0 +1,44 @@
+name: Skill downloads
+
+# Builds one zip per skill and puts them on the "skills" release.
+# Download links stay the same: releases/download/skills/<skill>.zip
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "vorbit_core/bundle_skills.py"
+      - ".github/workflows/skill-downloads.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: skill-downloads
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build one zip per skill
+        run: python3 -m vorbit_core.bundle_skills --out dist
+
+      - name: Replace the skills release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete skills --yes --cleanup-tag || true
+          gh release create skills dist/*.zip \
+            --target "$GITHUB_SHA" \
+            --title "Skill downloads" \
+            --notes "One zip per skill, built from main at $GITHUB_SHA. How to use them: docs/download-a-skill.md" \
+            --latest=false
