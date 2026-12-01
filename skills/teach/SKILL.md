@@ -1,6 +1,6 @@
 ---
 name: teach
-description: Use when the user asks to be taught or says an explanation is too technical — "teach me", "explain simply", "too tech", "I don't understand" — or invokes the teach command with a word, topic, or nothing. It re-explains the assistant's last long answer (or the given topic) as a plain-language decision card or tiny lesson in A2 English, keeping every trade-off and risk while simplifying only the wording. A whole topic or "how does X work" question becomes a picture lesson: one simple visual page with big drawings and few words. It never edits project files, runs commands, creates tickets, or does the work it explains.
+description: Use when the user asks to be taught or says an explanation is too technical — "teach me", "explain simply", "too tech", "I don't understand" — or invokes the teach command with a word, topic, or nothing. It re-explains the assistant's last long answer (or the given topic) as a plain-language decision card or tiny lesson in A2 English, keeping every trade-off and risk while simplifying only the wording. A whole topic or "how does X work" question becomes a picture lesson: a row of checked concept frames with very few words. It never edits project files, creates tickets, or does the work it explains; its only command is the concept frame check.
 ---
 
 # Teach Skill
@@ -39,23 +39,24 @@ Max 6 lines: what it is, why the user meets it, one example from their current p
 
 ## Mode 3: Picture Lesson
 
-For a whole topic, text alone is not enough. Build one simple HTML page: big pictures, very few words.
+For a whole topic, text alone is not enough. Draw the lesson as a row of concept frames: read `../concept/SKILL.md` and follow its frame rules, its example frames and its check.
 
-Page rules:
-- 3 to 6 panels, top to bottom. One panel is one step or one idea.
-- Each panel: one big simple drawing (inline SVG) plus one caption of 10 words or less.
-- The story uses the user's own project or product when possible, never an invented generic app.
-- Self-contained file: no external images, fonts, or libraries.
-- Captions follow the language rules below.
-- Show the page the way the platform shows web pages: publish it as an artifact when the platform supports artifacts; otherwise save the file in a scratch folder outside the repo and give the user the path to open in a browser.
-- Then reply in chat with 2 or 3 lines: what the page shows, plus the closing line from language rule 6.
+Lesson rules:
+- 3 to 6 frames, in reading order. One frame is one step or one idea.
+- A lesson is not a choice, so each frame is a `result` frame. A step that happens over time, such as a click or a change of state, is a looping frame.
+- Each drawing shows the user's own project or product when possible, never an invented generic app. When the step is a screen in the code, write the concept skill's screen source file first.
+- Titles, subtitles and step captions follow the language rules below.
+- Save the frames and any screen source file in a scratch folder outside the repo.
+- Run the concept check on the row. Publish nothing until it prints `OK`.
+- Publish the row the way the concept skill does: one Claude canvas when canvas tools exist, otherwise the folder path.
+- Then reply in chat with 2 or 3 lines: where the frames are, what they show, plus the closing line from language rule 6.
 
-Word Lessons and Decision Cards stay text. Make a picture page for them only when the user asks ("draw it", "show me").
+Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them only when the user asks ("draw it", "show me").
 
 ## Language rules (both modes)
 
 1. A2 English. One idea per sentence. Max 12 words per sentence.
-2. Whole chat reply fits on one screen. The Picture Lesson page is separate and does not count.
+2. Whole chat reply fits on one screen. The Picture Lesson frames are separate and do not count.
 3. At most one comparison, only to a design tool the user uses (Figma, components, auto-layout). No other metaphors or idioms.
 4. At most one technical word kept per reply; explain it in parentheses in plain words.
 5. The example comes from the user's own project or this conversation — never an invented generic app.
@@ -67,11 +68,11 @@ Word Lessons and Decision Cards stay text. Make a picture page for them only whe
 - "simpler" → smaller example, shorter sentences; never reuse the same sentences.
 - "why" → teach the reason behind it, same rules.
 - "show the rest" → list the smaller risks/options that were summarized, one line each.
-- "draw it" / "show me" → turn the current card or lesson into a Picture Lesson page.
+- "draw it" / "show me" → turn the current card or lesson into Picture Lesson frames.
 
 ## Never
 
-- Never do the work being explained: no project-file edits, no commands, no tickets, no Linear. The only file this skill may write is the Picture Lesson page, always outside the repo.
+- Never do the work being explained: no project-file edits, no tickets, no Linear. The only command is the concept check on the lesson frames. The only files this skill may write are the Picture Lesson frames and their screen source file, always outside the repo.
 - Never change facts while simplifying; when unsure what the original meant, say so instead of guessing.
 - Never stack topics — one card or one word per reply; offer the next as a question.
 - Never say "it's simple" or "it's easy".
