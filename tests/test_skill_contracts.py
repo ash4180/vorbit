@@ -12,12 +12,10 @@ CODEX_SKILLS = REPO_ROOT / "codex" / "skills"
 GEMINI_SKILLS = REPO_ROOT / "gemini" / "skills"
 
 CANONICAL_NAME_BY_AGENT_NAME = {
-    "cleanup-mocks": "implement-cleanup-mocks",
     "code-review": "review",
 }
 EXPLICIT_ONLY = {
     "vorbit-adhd",
-    "vorbit-cleanup-mocks",
     "vorbit-implement-loop",
     "vorbit-pr-watch",
     "vorbit-ticket",
@@ -78,7 +76,7 @@ def test_agent_skill_sets_and_descriptions_stay_in_sync():
     gemini = _skill_directories(GEMINI_SKILLS)
 
     assert [path.name for path in codex] == [path.name for path in gemini]
-    assert len(codex) == 23
+    assert len(codex) == 22
 
     for codex_dir, gemini_dir in zip(codex, gemini):
         codex_meta = _frontmatter(codex_dir / "SKILL.md")
@@ -226,7 +224,7 @@ def test_projected_workflows_have_no_legacy_agent_or_handoff_syntax(root: Path):
 
 def test_canonical_skills_load_the_execution_contract():
     skill_dirs = _skill_directories(CANONICAL_SKILLS)
-    assert len(skill_dirs) == 23
+    assert len(skill_dirs) == 22
     contract = CANONICAL_SKILLS / "_shared" / "execution-contract.md"
     assert contract.is_file()
     for skill_dir in skill_dirs:
@@ -385,20 +383,16 @@ def test_loop_workflows_define_inactive_human_input_state():
         assert "status: running" in content or 'status: "running"' in content, contract
 
 
-def test_mock_registry_guidance_labels_unapproved_endpoints():
-    # The registry contract lives in ONE canonical shared doc; the three
-    # registry-using skills must point at it instead of inlining copies.
-    shared_doc = CANONICAL_SKILLS / "_shared" / "mock-registry.md"
-    content = shared_doc.read_text()
-    assert "proposed:" in content, shared_doc
-    assert '"version": "1.1"' in content, shared_doc
-    assert '"version": "1.0"' not in content, shared_doc
-
-    registry_skills = [
-        CANONICAL_SKILLS / "implement" / "SKILL.md",
-        CANONICAL_SKILLS / "implement-cleanup-mocks" / "SKILL.md",
+def test_nothing_points_to_the_removed_cleanup_mocks_skill():
+    """cleanup-mocks and its mock registry were removed together. A leftover
+    pointer would send the agent to a skill or file that no longer exists."""
+    removed = ("cleanup-mocks", "mock-registry", "mock registry", "registered mock")
+    roots = [CANONICAL_SKILLS, CODEX_SKILLS, GEMINI_SKILLS, REPO_ROOT / "commands"]
+    leftovers = [
+        f"{path.relative_to(REPO_ROOT)}: {word}"
+        for root in roots
+        for path in root.rglob("*.md")
+        for word in removed
+        if word in path.read_text().lower()
     ]
-    for skill in registry_skills:
-        skill_text = skill.read_text()
-        assert "_shared/mock-registry.md" in skill_text, skill
-        assert '"version": "1.0"' not in skill_text, skill
+    assert not leftovers, "\n".join(leftovers)
