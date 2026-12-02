@@ -29,6 +29,9 @@ bash scripts/sync-gemini-skills.sh
 This syncs Vorbit skills into `~/.gemini/skills/` and installs the deterministic
 rule resolver at `~/.gemini/bin/vorbit-resolve-rules`.
 
+`bash dev-setup.sh` also runs both sync commands, for each tool that already has
+Vorbit links. Run it after a skill is added or removed.
+
 Both sync commands preserve user-owned entries. They only replace or prune links
 recorded in Vorbit's managed-link manifest (plus legacy links into the current
 Vorbit checkout). Preview or validate an installation without changing it:

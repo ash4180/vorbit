@@ -95,9 +95,22 @@ for item in "$PLUGIN_SOURCE"/*  "$PLUGIN_SOURCE"/.[!.]* ; do
 done
 echo "→ Created cache directory with symlinked contents"
 
+# 8. Codex and Gemini links: drop removed skills, add new ones.
+# Only for a tool that already has Vorbit links. A conflict never stops setup.
+sync_agent_links() {
+  local agent="$1" agent_home="$2"
+  [ -f "$agent_home/.vorbit-managed-links.json" ] || return 0
+  echo "→ Syncing $agent links..."
+  if ! bash "$PLUGIN_SOURCE/scripts/sync-$agent-skills.sh"; then
+    echo "  Warning: $agent links were not synced. Run 'bash scripts/sync-$agent-skills.sh' to see why."
+  fi
+}
+sync_agent_links codex "${CODEX_HOME:-$HOME/.codex}"
+sync_agent_links gemini "${GEMINI_HOME:-$HOME/.gemini}"
+
 echo ""
 
-# 8. Python tooling (via asdf + pip)
+# 9. Python tooling (via asdf + pip)
 echo "→ Setting up Python tooling..."
 if command -v asdf &>/dev/null; then
   if ! asdf plugin list 2>/dev/null | grep -q "^python$"; then
