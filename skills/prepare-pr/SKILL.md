@@ -213,7 +213,9 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    ```
    Read ALL commits to understand the full scope of work. Group by type (feat, fix, refactor, chore). Ignore the "strip design files" commit — it's mechanical.
 
-3. **Generate PR body** using this template:
+3. **List the checks nobody tested.** When `{repo-root}/.vorbit/qa-plan.md` exists, run `python3 ../_shared/scripts/not_tested.py block --plan {repo-root}/.vorbit/qa-plan.md` (the script path is relative to this skill's folder). It prints every check without a Passed result. Put its output under `## Not tested yet`, unchanged, with both marker comments: the release plan reads it from the merged PR. On exit 1, quote the error in the preview and leave the section out.
+
+4. **Generate PR body** using this template:
 
    ```markdown
    ## Summary
@@ -236,14 +238,18 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    - [ ] [AC 2]
    - [ ] ...
    [If no ACs found, ask user for test plan items]
+
+   ## Not tested yet
+   [The output of item 3]
+   [Omit this section if there is no qa-plan.md]
    ```
 
-4. **Generate PR title:**
+5. **Generate PR title:**
    - Format: `{type}: {Linear issue title} ({issue-id})`
    - Type from labels or commit prefixes (feat/fix/refactor)
    - Keep under 70 characters
 
-5. **Present for review — Use AskUserQuestion:**
+6. **Present for review — Use AskUserQuestion:**
    ```
    PR ready for review:
 

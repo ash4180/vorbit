@@ -174,6 +174,7 @@ The hub is the one the caller names, else the one `python3 scripts/notion_hub.py
 - Evidence folder path and links to the recordings of failed flows
 - The review recording path and its length. Or the missing tool, when it could not be made
 - Test data created, and any record that could not be deleted
+- When the branch has an open PR by the signed-in GitHub user: save its text to a file in the run evidence folder, and run `python3 ../_shared/scripts/not_tested.py block --plan <spec folder>/qa-plan.md --pr-body <that file>` (the path is relative to this file). When the list differs from the one in the PR, show it and offer to update the PR's `## Not tested yet` section. Edit the PR only after a yes, and only between the two marker comments. Unattended, or another author's PR: show the list and change nothing
 - Without a hub: the report is local and gitignored. Saving this repository's hub in `~/.vorbit/qa-report-hubs.json` publishes every run.
 - Next steps:
   - fix problems via `/vorbit:implement:implement`, then re-run this skill
