@@ -61,7 +61,7 @@ Run them in this order, or pick the one you need.
 | `/vorbit:implement:pr-watch` | Reviews and tests a teammate's pull request, then drafts the Slack reply. |
 | `/vorbit:design:ui-patterns` | Rules for fast, accessible screens. |
 | `/vorbit:design:webflow` | Builds Webflow pages, templates, CMS and components. |
-| `/vorbit:teach` | Explains the last answer in plain words, or teaches one word. Draws a whole topic as concept frames. |
+| `/vorbit:teach` | Explains the last answer in plain words, or teaches one word. Draws a whole topic as concept frames. Reply `draw it` for a picture of any answer. |
 
 Some skills have no command. The agent loads them when they fit: `adhd`, `ux`, `react-best-practices` and `implement-loop`.
 In Codex or Gemini, call the matching `$vorbit-*` skill. Or describe what you want.

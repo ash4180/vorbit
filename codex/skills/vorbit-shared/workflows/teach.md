@@ -12,6 +12,7 @@ Read and follow `../references/execution-contract.md` before starting.
 2. **Pasted text or a named message** → Decision Card mode on that.
 3. **A single word or short term** (e.g. `webkit`) → **Word Lesson** mode.
 4. **A whole topic or question** (e.g. `how does login work`) → **Picture Lesson** mode.
+5. **A request for a picture** (`draw it`, `show me`) → **Picture Lesson** mode on the topic next to it. With no topic, use the last explanation in this conversation.
 
 ## Mode 1: Decision Card
 
@@ -46,7 +47,7 @@ Lesson rules:
 - Save the frames and any screen source file in a scratch folder outside the repo.
 - Run the concept check on the row. Publish nothing until it prints `OK`.
 - Publish the row the way the concept skill does: one Claude canvas when canvas tools exist, otherwise the folder path.
-- Then reply in chat with 2 or 3 lines: where the frames are, what they show, plus the closing line from language rule 6.
+- Then reply in chat with 2 or 3 lines: where the frames are, what they show, plus the two closing lines from language rules 6 and 7.
 
 Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them only when the user asks ("draw it", "show me").
 
@@ -57,7 +58,10 @@ Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them o
 3. At most one comparison, only to a design tool the user uses (Figma, components, auto-layout). No other metaphors or idioms.
 4. At most one technical word kept per reply; explain it in parentheses in plain words.
 5. The example comes from the user's own project or this conversation — never an invented generic app.
-6. End with exactly one line: a yes/no check, the decision question, or one 1-minute try-it action.
+6. Close with exactly one line: a yes/no check, the decision question, or one 1-minute try-it action.
+7. After it, add one tip line, so the user knows what they can reply next. In a reply in another language, translate the tip, but keep the quoted words in English.
+   - Decision Card and Word Lesson: `Tip: reply "draw it" for a picture, "simpler" for shorter words, or "more" for more detail.`
+   - Picture Lesson: `Tip: reply "simpler" for shorter words, or "more" for more detail.`
 
 ## Follow-ups
 
