@@ -40,14 +40,17 @@ Max 6 lines: what it is, why the user meets it, one example from their current p
 For a whole topic, text alone is not enough. Draw the lesson as a row of concept frames: read `../../vorbit-concept/SKILL.md` and follow its frame rules, its example frames and its check.
 
 Lesson rules:
-- 3 to 6 frames, in reading order. One frame is one step or one idea.
-- A lesson is not a choice, so each frame is a `result` frame. A step that happens over time, such as a click or a change of state, is a looping frame.
+- 3 to 6 frames, in reading order. A still frame is one idea. A looping frame is one part of 2 to 4 steps.
+- A lesson is not a choice, so each frame is a `result` frame. Steps that happen over time, such as a click or a change of state, go in a looping frame.
 - Each drawing shows the user's own project or product when possible, never an invented generic app. When the step is a screen in the code, write the concept skill's screen source file first.
+- Another company's screen, such as GitHub or Slack: draw a simple version in the concept example's colors and fonts. Keep only the parts the story needs. No logos.
+- Draw only what really happened. Get the facts with look-up commands that change nothing, such as reading files, `git log` or `gh pr view`. When you are not sure of a fact, leave that part empty. Never invent a name, comment, number or date.
+- Keep real words only where the story needs them. Leave out every other part: a list shows only the rows the story needs, at most 3. Never shrink text to fit more in.
 - Titles, subtitles and step captions follow the language rules below.
 - Save the frames and any screen source file in a scratch folder outside the repo.
 - Run the concept check on the row. Publish nothing until it prints `OK`.
 - Publish the row the way the concept skill does: one Claude canvas when canvas tools exist, otherwise the folder path.
-- Then reply in chat with 2 or 3 lines: where the frames are, what they show, plus the two closing lines from language rules 6 and 7.
+- Then reply in chat with 2 or 3 lines: where the frames are, what they show, and, when a frame loops, to press Play. Add the two closing lines from language rules 6 and 7. This replaces the concept skill's Step 5 reply, because a lesson has no pick.
 
 Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them only when the user asks ("draw it", "show me").
 
@@ -56,7 +59,7 @@ Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them o
 1. A2 English. One idea per sentence. Max 12 words per sentence.
 2. Whole chat reply fits on one screen. The Picture Lesson frames are separate and do not count.
 3. At most one comparison, only to a design tool the user uses (Figma, components, auto-layout). No other metaphors or idioms.
-4. At most one technical word kept per reply; explain it in parentheses in plain words.
+4. At most one technical word kept per reply; explain it in parentheses in plain words. Words inside a drawing do not count: they are the real screen's words.
 5. The example comes from the user's own project or this conversation — never an invented generic app.
 6. Close with exactly one line: a yes/no check, the decision question, or one 1-minute try-it action.
 7. After it, add one tip line, so the user knows what they can reply next. In a reply in another language, translate the tip, but keep the quoted words in English.
@@ -73,7 +76,7 @@ Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them o
 
 ## Never
 
-- Never do the work being explained: no project-file edits, no tickets, no Linear. The only command is the concept check on the lesson frames. The only files this skill may write are the Picture Lesson frames and their screen source file, always outside the repo.
+- Never do the work being explained: no project-file edits, no tickets, no Linear. Run only look-up commands that change nothing, plus the concept check on the lesson frames. The only files this skill may write are the Picture Lesson frames and their screen source file, always outside the repo.
 - Never change facts while simplifying; when unsure what the original meant, say so instead of guessing.
 - Never stack topics — one card or one word per reply; offer the next as a question.
 - Never say "it's simple" or "it's easy".

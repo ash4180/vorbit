@@ -229,6 +229,58 @@ def test_teach_command_reads_the_skill_file():
     assert "${CLAUDE_PLUGIN_ROOT}/skills/teach/SKILL.md" in body
 
 
+TEACH_FILES = [
+    CANONICAL_SKILLS / "teach" / "SKILL.md",
+    CODEX_SKILLS / "vorbit-shared" / "workflows" / "teach.md",
+    GEMINI_SKILLS / "vorbit-shared" / "workflows" / "teach.md",
+]
+TEACH_DESCRIPTIONS = [
+    CANONICAL_SKILLS / "teach" / "SKILL.md",
+    CODEX_SKILLS / "vorbit-teach" / "SKILL.md",
+    GEMINI_SKILLS / "vorbit-teach" / "SKILL.md",
+]
+
+
+@pytest.mark.parametrize("teach_file", TEACH_DESCRIPTIONS + TEACH_FILES[1:], ids=["claude", "codex-desc", "gemini-desc", "codex", "gemini"])
+def test_teach_may_look_up_real_facts(teach_file):
+    """A lesson about real work needs real facts. When teach forbade every
+    command but the concept check, the agent guessed and invented a review
+    note nobody wrote."""
+    teach = teach_file.read_text()
+    assert "only command is the concept" not in teach
+    assert "look-up commands that change nothing" in teach
+
+
+def test_teach_command_allows_the_look_ups_the_skill_permits():
+    command = _frontmatter(REPO_ROOT / "commands" / "teach.md")
+    allowed = {tool.strip() for tool in command["allowed-tools"].split(",")}
+    assert {"Bash(git log:*)", "Bash(git show:*)", "Bash(gh pr view:*)"} <= allowed
+    assert not any(tool in allowed for tool in ("Bash", "Bash(git:*)", "Bash(gh:*)")), "look-ups only, no writes"
+
+
+@pytest.mark.parametrize("teach_file", TEACH_FILES, ids=["claude", "codex", "gemini"])
+def test_teach_picture_lesson_keeps_frames_true_and_quiet(teach_file):
+    """Fixes from the first real picture lesson: busy frames, an invented
+    note, a frame rule that clashed with concept, and no rule for another
+    company's screen."""
+    picture_lesson = teach_file.read_text().split("## Mode 3: Picture Lesson", 1)[1].split("\n## ", 1)[0]
+
+    assert "One frame is one step" not in picture_lesson, "clashes with concept: a looping frame holds 2 to 4 steps"
+    assert "one part of 2 to 4 steps" in picture_lesson
+    assert "Draw only what really happened" in picture_lesson
+    assert "leave that part empty" in picture_lesson
+    assert "Keep real words only where the story needs them" in picture_lesson
+    assert "Another company's screen" in picture_lesson
+    assert "only the rows the story needs" in picture_lesson, "a fixed row count made the agent pad lists with empty bars"
+    assert "a lesson has no pick" in picture_lesson, "concept Step 5 asks for a pick a lesson does not have"
+
+
+@pytest.mark.parametrize("teach_file", TEACH_FILES, ids=["claude", "codex", "gemini"])
+def test_teach_word_limit_counts_only_its_own_words(teach_file):
+    language_rules = teach_file.read_text().split("## Language rules", 1)[1].split("\n## ", 1)[0]
+    assert "Words inside a drawing do not count" in language_rules
+
+
 def test_agent_neutral_references_do_not_drift():
     codex_references = CODEX_SKILLS / "vorbit-shared" / "references"
     gemini_references = GEMINI_SKILLS / "vorbit-shared" / "references"
