@@ -191,6 +191,44 @@ def test_teach_picture_lesson_draws_with_the_concept_skill(label, teach_file, co
     assert "SVG" not in picture_lesson, f"{label}: picture lesson must not draw its own SVG"
 
 
+@pytest.mark.parametrize(
+    "teach_file",
+    [
+        CANONICAL_SKILLS / "teach" / "SKILL.md",
+        CODEX_SKILLS / "vorbit-shared" / "workflows" / "teach.md",
+        GEMINI_SKILLS / "vorbit-shared" / "workflows" / "teach.md",
+    ],
+    ids=["claude", "codex", "gemini"],
+)
+def test_teach_tip_offers_only_words_teach_understands(teach_file):
+    teach = teach_file.read_text()
+    tips = re.findall(r"`(Tip: [^`]+)`", teach)
+    assert tips, "teach must give the reader a tip line"
+
+    follow_ups = teach.split("## Follow-ups", 1)[1].split("\n## ", 1)[0]
+    offered = {word for tip in tips for word in re.findall(r'"([^"]+)"', tip)}
+    assert "draw it" in offered
+    for word in offered:
+        assert f'"{word}"' in follow_ups, f"the tip offers {word!r}, but no follow-up handles it"
+
+
+def test_teach_command_menu_shows_draw_it_and_the_skill_accepts_it():
+    command = _frontmatter(REPO_ROOT / "commands" / "teach.md")
+    teach = (CANONICAL_SKILLS / "teach" / "SKILL.md").read_text()
+    pick_the_mode = teach.split("## Pick the Mode", 1)[1].split("\n## ", 1)[0]
+
+    assert "draw it" in command["argument-hint"]
+    assert "draw it" in command["description"]
+    assert "draw it" in pick_the_mode
+
+
+def test_teach_command_reads_the_skill_file():
+    """The command and the skill share the name `vorbit:teach`, so the Skill
+    tool answers "already loaded" and the skill text never arrives."""
+    body = (REPO_ROOT / "commands" / "teach.md").read_text().split("---", 2)[2]
+    assert "${CLAUDE_PLUGIN_ROOT}/skills/teach/SKILL.md" in body
+
+
 def test_agent_neutral_references_do_not_drift():
     codex_references = CODEX_SKILLS / "vorbit-shared" / "references"
     gemini_references = GEMINI_SKILLS / "vorbit-shared" / "references"

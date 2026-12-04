@@ -1,9 +1,9 @@
 ---
-description: Turn the last technical explanation into a plain-language decision card, teach one word, or explain a topic with concept frames on a canvas
-argument-hint: [empty = last answer | a word | a topic | pasted text]
+description: Explain the last answer in plain words, teach one word, or explain a topic with pictures on a canvas. Add "draw it" for a picture of the last answer.
+argument-hint: "[empty = last answer | draw it = last answer as a picture | a word | a topic = picture | pasted text]"
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash(python3:*), Artifact
 ---
 
-Use the **teach** skill.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/teach/SKILL.md` and follow it. Read the file directly, do not call the Skill tool for it.
 
 **Input:** $ARGUMENTS
