@@ -56,7 +56,7 @@ Word Lessons and Decision Cards stay text. Draw Picture Lesson frames for them o
 
 ## Language rules (both modes)
 
-1. A2 English. One idea per sentence. Max 12 words per sentence.
+1. A2 English. One idea per sentence. Max 15 words per sentence.
 2. Whole chat reply fits on one screen. The Picture Lesson frames are separate and do not count.
 3. At most one comparison, only to a design tool the user uses (Figma, components, auto-layout). No other metaphors or idioms.
 4. At most one technical word kept per reply; explain it in parentheses in plain words. Words inside a drawing do not count: they are the real screen's words.
