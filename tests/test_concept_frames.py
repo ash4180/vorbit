@@ -92,26 +92,39 @@ LOOP_STYLE = (
     "<style>@keyframes slide{to{opacity:1}} .row{animation: slide 8s linear infinite}"
     "@media (prefers-reduced-motion: reduce){*{animation:none}}</style>"
 )
-STEP = '<div data-cf="step">1 · A task waits in the list</div>'
+STEP_CAPTION = '<div data-cf="step">1 · A task waits in the list</div>'
 BADGE = '<button data-cf="loop-badge" onClick="{{ toggle }}">Stop the loop</button>'
-STEPS = STEP * 2
 
 
-def card(at: str | None = "1", tag: str = "button", click: str = ' onClick="{{ showStep }}"') -> str:
+def card(
+    at: str | None = "1",
+    step: int = 1,
+    tag: str = "button",
+    click: str = ' onClick="{{ showStep }}"',
+    title: str | None = None,
+) -> str:
     time = "" if at is None else f' data-cf-at="{at}"'
+    title = f"{step} · Open task" if title is None else title
     return (
         f'<{tag} data-cf="tile"{time}{click}><span data-cf="tile-picture"><i></i></span>'
-        f'<span data-cf="tile-title">Open task</span><span data-cf="tile-line">An empty box.</span></{tag}>'
+        f'<span data-cf="tile-title">{title}</span><span data-cf="tile-line">An empty box.</span></{tag}>'
     )
 
 
-CARDS = card("1") + card("3")
+CARDS = card("1", 1) + card("3", 2)
 
 
-def loop(drawing: str = SCREEN + STEPS, tiles: str = CARDS, head: str = LOOP_STYLE, **changes: str) -> str:
+def loop(drawing: str = SCREEN, tiles: str = CARDS, head: str = LOOP_STYLE, **changes: str) -> str:
     return frame(drawing_attrs=LOOP, drawing=drawing, tiles=tiles, head=head, **changes)
 
 SENTENCE = "<p>This option moves the done tasks into a second list below.</p>"
+
+
+def layer(hide: str = "") -> str:
+    return f'<div style="position: absolute; inset: 0;{hide} animation: s 8s linear infinite">{SCREEN}</div>'
+
+
+HIDDEN = " opacity: 0;"
 
 BAD = {
     "memo-of-sentences": (frame(drawing=SCREEN + SENTENCE * 5), "memo"),
@@ -139,30 +152,53 @@ BAD = {
         loop(head="<style>@keyframes a{to{opacity:1}} i{animation:a 8s infinite}</style>"),
         "prefers-reduced-motion",
     ),
-    "loop-without-steps": (loop(drawing=SCREEN), "0 step captions"),
     "loop-without-badge": (loop(badge=""), "loop badge"),
-    "loop-badge-on-the-design": (loop(drawing=SCREEN + STEPS + BADGE, badge=""), "sits on the design"),
-    "loop-badge-on-a-still-frame": (frame(badge=BADGE), 'need data-cf-motion="loop"'),
-    "loop-step-too-long": (
-        loop(drawing=SCREEN + STEPS + '<div data-cf="step">' + "word " * 9 + "</div>", tiles=CARDS + card("5")),
-        "step 3 has 9 words",
+    "loop-drawing-blank-without-animation": (loop(drawing=layer(HIDDEN) * 4), "the drawing goes blank"),
+    "loop-drawing-blank-visibility-hidden": (
+        loop(drawing=layer(" visibility: hidden;") * 2),
+        "the drawing goes blank",
     ),
-    "loop-with-five-steps": (loop(drawing=SCREEN + STEP * 5, tiles=CARDS + card("5") + card("6")), "5 step captions"),
-    "loop-step-without-a-card": (loop(drawing=SCREEN + STEP * 3), "3 steps and 2 cards"),
-    "loop-without-cards": (loop(tiles=""), "2 steps and 0 cards"),
-    "loop-card-is-not-a-button": (loop(tiles=card("1") + card("3", tag="div")), "card 2 must be a <button>"),
-    "loop-card-without-a-handler": (loop(tiles=card("1", click="") + card("3")), "card 1 must be a <button>"),
-    "loop-card-without-a-time": (loop(tiles=card("1") + card(None)), "card 2 needs data-cf-at"),
-    "loop-card-time-is-a-word": (loop(tiles=card("1") + card("soon")), "card 2 needs data-cf-at"),
-    "loop-card-times-go-down": (loop(tiles=card("3") + card("1")), "must go up"),
-    "loop-card-times-repeat": (loop(tiles=card("3") + card("3")), "must go up"),
+    "loop-drawing-blank-display-none": (loop(drawing=layer(" display:none;") * 2), "the drawing goes blank"),
+    "loop-drawing-blank-opacity-important": (
+        loop(drawing=layer(" opacity: 0.0 !important;") * 2),
+        "the drawing goes blank",
+    ),
+    "loop-badge-on-the-design": (loop(drawing=SCREEN + BADGE, badge=""), "sits on the design"),
+    "loop-badge-on-a-still-frame": (frame(badge=BADGE), 'the loop badge needs data-cf-motion="loop"'),
+    "loop-without-cards": (loop(tiles=""), "needs 2 to 4 cards, one per step, in step order. It has 0."),
+    "loop-with-one-card": (loop(tiles=card("1", 1)), "It has 1."),
+    "loop-with-five-cards": (
+        loop(tiles=CARDS + card("5", 3) + card("6", 4) + card("7", 5)),
+        "It has 5.",
+    ),
+    "loop-card-is-not-a-button": (loop(tiles=card("1", 1) + card("3", 2, tag="div")), "card 2 must be a <button>"),
+    "loop-card-without-a-handler": (loop(tiles=card("1", 1, click="") + card("3", 2)), "card 1 must be a <button>"),
+    "loop-card-without-a-time": (loop(tiles=card("1", 1) + card(None, 2)), "card 2 needs data-cf-at"),
+    "loop-card-time-is-a-word": (loop(tiles=card("1", 1) + card("soon", 2)), "card 2 needs data-cf-at"),
+    "loop-card-times-go-down": (loop(tiles=card("3", 1) + card("1", 2)), "must go up"),
+    "loop-card-times-repeat": (loop(tiles=card("3", 1) + card("3", 2)), "must go up"),
+    "loop-card-without-a-step-number": (
+        loop(tiles=card("1", 1) + card("3", title="Check it")),
+        "card 2 title must start with its step number",
+    ),
+    "loop-card-number-after-the-words": (
+        loop(tiles=card("1", 1) + card("3", title="Check it 2")),
+        "card 2 title must start with its step number",
+    ),
+    "loop-card-numbers-skip": (loop(tiles=card("1", 1) + card("3", 3)), "count up by one"),
+    "loop-card-numbers-go-down": (loop(tiles=card("1", 2) + card("3", 1)), "count up by one"),
+    "step-caption-on-a-loop-drawing": (loop(drawing=SCREEN + STEP_CAPTION * 2), "step caption is not used any more"),
+    "step-caption-on-a-still-drawing": (frame(drawing=SCREEN + STEP_CAPTION), "step caption is not used any more"),
+    "step-caption-outside-the-drawing": (frame(extra=STEP_CAPTION), "step caption is not used any more"),
+    "step-caption-on-a-card": (
+        loop(tiles=card("1", 1) + card("3", 2).replace("</button>", STEP_CAPTION + "</button>")),
+        "step caption is not used any more",
+    ),
     "loop-badge-is-not-a-button": (loop(badge='<div data-cf="loop-badge">Live demo, it loops</div>'), "badge must be a <button>"),
     "loop-badge-without-a-handler": (loop(badge='<button data-cf="loop-badge">Stop the loop</button>'), "badge must be a <button>"),
     "loop-handler-not-in-script": (loop(script="class Component extends DCLogic { renderVals() { return { toggle: 0 }; } }"), '"showStep" is not in the script'),
     "loop-without-logic-class": (loop(script="const toggle = 0, showStep = 0;"), "class Component extends DCLogic"),
     "card-time-on-a-still-frame": (frame(tiles=card("1")), 'needs data-cf-motion="loop"'),
-    "steps-on-a-still-frame": (frame(drawing=SCREEN + STEPS), 'need data-cf-motion="loop"'),
-    "step-outside-the-drawing": (frame(extra=STEP), "sits outside the drawing"),
     "extra-closing-tag": (frame(drawing=SCREEN + "</div>"), "The layout will break"),
     "unclosed-tag": (frame(drawing=SCREEN + "<div><span>Open</span>"), "The layout will break"),
     "source-not-declared": (frame(source=""), "data-cf-source"),
@@ -178,18 +214,35 @@ def test_bad_frames_are_refused(case: str):
     assert any(expected in problem for problem in problems), problems
 
 
-def test_loop_frame_with_steps_and_badge_passes():
+def test_loop_frame_with_numbered_cards_and_badge_passes():
     assert check_frames.check_frame(loop()) == []
 
 
+def test_loop_frame_with_four_cards_passes():
+    tiles = card("1.2", 1) + card("3.7", 2) + card("6.2", 3) + card("8.7", 4)
+    assert check_frames.check_frame(loop(tiles=tiles)) == []
+
+
+@pytest.mark.parametrize(
+    "drawing",
+    [layer() + layer(HIDDEN) * 3, layer(" opacity: 0.5;") + layer(HIDDEN), layer(HIDDEN) + layer()],
+    ids=["step-1-shown", "half-see-through", "a-later-layer-shown"],
+)
+def test_loop_drawing_that_shows_something_without_animation_passes(drawing: str):
+    assert check_frames.check_frame(loop(drawing=drawing)) == []
+
+
 def test_loop_card_times_may_be_parts_of_a_second():
-    assert check_frames.check_frame(loop(tiles=card("0") + card("2.5"))) == []
+    assert check_frames.check_frame(loop(tiles=card("0", 1) + card("2.5", 2))) == []
 
 
-def test_step_captions_do_not_count_as_a_memo_or_own_words():
-    long_steps = '<div data-cf="step">one two three four five six seven eight</div>' * 4
-    source = loop(drawing=SCREEN + long_steps, tiles=CARDS + card("5") + card("7"))
-    assert check_frames.check_frame(source) == []
+def test_later_part_of_a_long_flow_goes_on_from_the_step_before():
+    tiles = card("1", 4) + card("3", 5) + card("5", 6)
+    assert check_frames.check_frame(loop(tiles=tiles, title="Part 2 of 2")) == []
+
+
+def test_still_frame_tiles_need_no_step_number():
+    assert check_frames.check_frame(frame(tiles=tile(title="Open task") + tile(title="Just checked"))) == []
 
 
 def test_still_row_gets_a_note_about_motion(tmp_path: Path):

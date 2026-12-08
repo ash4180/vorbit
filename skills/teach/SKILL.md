@@ -49,7 +49,7 @@ Lesson rules:
 - Another company's screen, such as GitHub or Slack: draw a simple version in the concept example's colors and fonts. Keep only the parts the story needs. No logos.
 - Draw only what really happened. Get the facts with look-up commands that change nothing, such as reading files, `git log` or `gh pr view`. When you are not sure of a fact, leave that part empty. Never invent a name, comment, number or date.
 - Keep real words only where the story needs them. Leave out every other part: a list shows only the rows the story needs, at most 3. Never shrink text to fit more in.
-- Titles, subtitles and step captions follow the language rules below.
+- Titles, subtitles and card words follow the language rules below.
 - Save the frames and any screen source file in a scratch folder outside the repo.
 - Run the concept check on the row. Publish nothing until it prints `OK`.
 - Publish the row the way the concept skill does: one Claude canvas when canvas tools exist, otherwise the folder path.

@@ -14,12 +14,11 @@ Every frame is 1280 by 760 px and has the same parts. Start from `examples/frame
 | `drawing` | The design, 800 by 600 px, in its real place | exactly one |
 | `tile` | One state or one detail, with a small picture. In a looping demo: one card per step | 0 to 4 tiles |
 | `tile-picture` | The small picture, 150 by 112 px | never empty |
-| `tile-title` | The name of the state | 2 to 4 words |
-| `tile-line` | One line about it | 14 words |
-| `step` | One caption per step of a looping demo | 2 to 4 captions, 8 words each |
+| `tile-title` | The name of the state. In a looping demo: the step number and the action, such as "2 · Pick Custom" | 2 to 4 words, the number counts |
+| `tile-line` | One line about it. In a looping demo: what the user sees in that step | 14 words |
 | `loop-badge` | The Play and Stop button, at the top right of the frame | one, only in a looping demo |
 
-Your own words on one frame (chip, title, subtitle, tile titles and tile lines): 60 at most. Words inside the drawn design and step captions do not count.
+Your own words on one frame (chip, title, subtitle, tile titles and tile lines): 60 at most. Words inside the drawn design do not count.
 
 Set `data-cf-source` on the frame: the path of the screen source file, or `none` for a fresh idea with no code yet. See `screen-source.md`.
 
@@ -34,7 +33,7 @@ Set `data-cf-kind` on the frame:
 
 - Draw the design exactly as it would really look, in the place where the user meets it. Not a cut-out piece, not a wireframe, not a screenshot.
 - Inside the drawing, the design uses the product's own layout, components, colors and type, taken from the screen source file. The frame around it stays as in the example.
-- Nothing of yours goes on the design: no labels, badges, chips, callouts, arrows, numbered dots or extra outlines.
+- Nothing of yours goes on the design: no labels, captions, badges, chips, callouts, arrows, numbered dots or extra outlines.
 - To show the part that differs, give it a tile with a close-up. Never mark it on the design.
 - Never write a paragraph, a long list or a text table in a frame. A frame full of sentences is a memo.
 
@@ -55,10 +54,11 @@ Build a `loop` drawing like `examples/frame-motion.dc.html`:
 - The design itself moves. Animate the real parts with CSS `@keyframes`.
 - Every animation uses the same length and `linear infinite`, so all parts stay in step. 6 to 12 seconds for one loop.
 - Each step holds still long enough to read, then moves. The loop ends where it starts.
-- One `step` caption per step, as a pill at the bottom of the drawing. Start each with its number: "2 · You check it". Each caption shows only during its step.
+- With all animation off, the drawing shows step 1. The canvas turns animation off while someone edits, so never hide every step layer at the start.
 - One `loop-badge` at the top right of the frame, at the end of the title line. Never inside the drawing. It is a `<button>`: it stops the loop, and plays it again.
 - One card per step, in step order. Each card is a `<button data-cf="tile">` with `data-cf-at`: the second of the loop where its step holds still. A click jumps the demo to that second and stops it there.
-- Each card has an outline that shows only during its step. Give it the same keyframes as the caption of that step.
+- The cards carry the step info. The card title starts with the step number, then the action: "2 · Pick Custom". The card line says what the user sees. No step caption on the drawing.
+- Each card has an outline that shows only during its step. Give each step its own keyframes, such as `m_s1` to `m_s3` in the example.
 - Keep the script of the example as it is. Change only the `data-cf-at` times.
 - Add `@media (prefers-reduced-motion: reduce)` with `animation: none`.
 - The picture on each card shows its step as a still close-up, so nothing is lost when the motion is off.

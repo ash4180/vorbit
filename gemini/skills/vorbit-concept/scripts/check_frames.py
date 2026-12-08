@@ -35,12 +35,10 @@ SLOTS = (
     "tile-picture",
     "tile-title",
     "tile-line",
-    "step",
     "loop-badge",
 )
 TEXT_SLOTS = ("chip", "title", "subtitle", "tile-title", "tile-line")
 PICTURE_SLOTS = ("drawing", "tile-picture")
-DEMO_SLOTS = ("step", "loop-badge")
 MOTIONS = ("loop", "none")
 NO_SOURCE = "none"
 
@@ -56,7 +54,12 @@ MAX_DRAWING_TEXT_WORDS = 25
 SENTENCE_WORDS = 9
 MAX_DRAWING_SENTENCES = 4
 STEP_COUNT = (2, 4)
-MAX_STEP_WORDS = 8
+STEP_NUMBER = re.compile(r"\s*(\d+)\b")
+HIDDEN_STYLE = re.compile(
+    r"(?:^|;)\s*(?:opacity\s*:\s*(?:0+(?:\.0*)?|\.0+)\s*(?:!important\s*)?(?:;|$)"
+    r"|visibility\s*:\s*hidden|display\s*:\s*none)",
+    re.IGNORECASE,
+)
 
 VOID_TAGS = frozenset(
     "area base br col embed hr img input link meta source track wbr".split()
@@ -107,10 +110,10 @@ class Frame:
     drawing_has_picture: bool = False
     drawing_motion: str = ""
     drawing_texts: list[str] = field(default_factory=list)
-    steps: list[str] = field(default_factory=list)
+    drawing_layers: int = 0
+    hidden_layers: int = 0
     loop_badges: int = 0
     badge_buttons: int = 0
-    demo_slots_misplaced: int = 0
     badges_on_design: int = 0
     tiles: list[Tile] = field(default_factory=list)
     stray_words: int = 0
@@ -145,7 +148,7 @@ class FrameReader(HTMLParser):
         return any(tag in tags for tag, _ in self.stack)
 
     def _on_design(self) -> bool:
-        if self._inside(*DEMO_SLOTS):
+        if self._inside("loop-badge"):
             return False
         return self._inside("prototype", *PICTURE_SLOTS)
 
@@ -163,6 +166,9 @@ class FrameReader(HTMLParser):
         if self._inside("drawing"):
             frame.drawing_elements += 1
             frame.drawing_has_picture |= tag in PICTURE_TAGS
+        if self.stack and self.stack[-1][1] == "drawing":
+            frame.drawing_layers += 1
+            frame.hidden_layers += bool(HIDDEN_STYLE.search(values.get("style", "")))
         if self._inside("tile-picture") and frame.tiles:
             frame.tiles[-1].picture_elements += 1
         for value in values.values():
@@ -176,13 +182,8 @@ class FrameReader(HTMLParser):
             frame.source = values.get("data-cf-source")
         elif slot and slot not in SLOTS:
             frame.unknown_slots.append(slot)
-        elif slot == "step":
-            if self._inside("drawing") and not self._inside("tile-picture", *DEMO_SLOTS):
-                frame.steps.append("")
-            else:
-                frame.demo_slots_misplaced += 1
         elif slot == "loop-badge":
-            if on_design or self._inside("tile", *DEMO_SLOTS):
+            if on_design or self._inside("tile", "loop-badge"):
                 frame.badges_on_design += 1
             else:
                 frame.loop_badges += 1
@@ -246,9 +247,7 @@ class FrameReader(HTMLParser):
         self._note_holes(data)
         if self._in_tag("button", "a") and frame.controls and not frame.controls[-1].label:
             frame.controls[-1].label = " ".join(data.split())
-        if self._inside(*DEMO_SLOTS):
-            if self._inside("step") and frame.steps:
-                frame.steps[-1] += " " + data
+        if self._inside("loop-badge"):
             return
         if self._on_design():
             frame.design.texts.append(data)
@@ -306,8 +305,8 @@ def _check_motion(frame: Frame, lowered: str) -> list[str]:
             "A flow, an interaction or a change of state must loop."
         ]
     if frame.drawing_motion == "none":
-        if frame.steps or frame.loop_badges:
-            return ['step captions and the loop badge need data-cf-motion="loop".']
+        if frame.loop_badges:
+            return ['the loop badge needs data-cf-motion="loop".']
         if any(tile.at is not None for tile in frame.tiles):
             return ['a card with data-cf-at needs data-cf-motion="loop". A still frame has no steps to show.']
         return []
@@ -316,12 +315,11 @@ def _check_motion(frame: Frame, lowered: str) -> list[str]:
         problems.append("a loop drawing needs a demo that loops (@keyframes, and animation ... infinite).")
     if "prefers-reduced-motion" not in lowered:
         problems.append("a loop drawing needs a prefers-reduced-motion rule that stops the motion.")
-    low, high = STEP_COUNT
-    if not low <= len(frame.steps) <= high:
-        problems.append(f"a loop drawing has {len(frame.steps)} step captions. It needs {low} to {high}.")
-    for number, step in enumerate(frame.steps, start=1):
-        if not 1 <= count_words(step) <= MAX_STEP_WORDS:
-            problems.append(f"step {number} has {count_words(step)} words. It needs 1 to {MAX_STEP_WORDS}.")
+    if frame.drawing_layers and frame.hidden_layers == frame.drawing_layers:
+        problems.append(
+            "every layer of the loop drawing starts hidden (opacity 0, visibility hidden or display none). "
+            "The canvas turns animation off while someone edits, so the drawing goes blank. Leave step 1 shown."
+        )
     if frame.loop_badges != 1:
         problems.append("a loop frame needs exactly one loop badge at its top right, so the viewer knows it moves.")
     elif not frame.badge_buttons:
@@ -332,13 +330,12 @@ def _check_motion(frame: Frame, lowered: str) -> list[str]:
 
 
 def _check_step_cards(frame: Frame) -> list[str]:
-    if len(frame.tiles) != len(frame.steps):
-        return [
-            f"a loop frame has {len(frame.steps)} steps and {len(frame.tiles)} cards. "
-            "Each step needs its own card, in the same order."
-        ]
+    low, high = STEP_COUNT
+    if not low <= len(frame.tiles) <= high:
+        return [f"a loop frame needs {low} to {high} cards, one per step, in step order. It has {len(frame.tiles)}."]
     problems: list[str] = []
     times: list[float] = []
+    step_numbers: list[int] = []
     for number, tile in enumerate(frame.tiles, start=1):
         if tile.tag != "button" or not tile.reacts:
             problems.append(
@@ -350,6 +347,13 @@ def _check_step_cards(frame: Frame) -> list[str]:
             problems.append(
                 f"card {number} needs data-cf-at: the second of the loop where step {number} holds still."
             )
+        match = STEP_NUMBER.match(tile.title)
+        if match:
+            step_numbers.append(int(match.group(1)))
+        else:
+            problems.append(f'card {number} title must start with its step number, such as "2 · Pick Custom".')
+    if not problems and any(late != early + 1 for early, late in zip(step_numbers, step_numbers[1:])):
+        problems.append("the step numbers on the cards must count up by one, such as 1, 2, 3.")
     if not problems and (times[0] < 0 or any(late <= early for early, late in zip(times, times[1:]))):
         problems.append("the data-cf-at times of the cards must go up, from the first step to the last.")
     return problems + _check_handlers(frame)
@@ -373,7 +377,14 @@ def _check_concept(frame: Frame, source: str) -> list[str]:
     size = (_style_px(frame.style, "width"), _style_px(frame.style, "height"))
     if size != (FRAME_WIDTH, FRAME_HEIGHT):
         problems.append(f"the frame must be {FRAME_WIDTH} x {FRAME_HEIGHT} px.")
-    problems += [f'unknown slot data-cf="{slot}".' for slot in frame.unknown_slots]
+    for slot in dict.fromkeys(frame.unknown_slots):
+        if slot == "step":
+            problems.append(
+                "a step caption is not used any more. Put the step number and action in its card title, "
+                'such as "2 · Pick Custom".'
+            )
+        else:
+            problems.append(f'unknown slot data-cf="{slot}".')
 
     chip = " ".join(frame.text["chip"]).strip()
     title_words = count_words(" ".join(frame.text["title"]))
@@ -402,8 +413,6 @@ def _check_concept(frame: Frame, source: str) -> list[str]:
         problems.append(f"the drawing holds {sentences} sentences. It reads as a memo, not a design.")
     if frame.marks_on_design:
         problems.append("a chip, title or tile sits inside a drawing. Your own words go around the design.")
-    if frame.demo_slots_misplaced:
-        problems.append("a step caption sits outside the drawing. It belongs at the bottom of a loop drawing.")
     if frame.badges_on_design:
         problems.append("the loop badge sits on the design. It belongs at the top right of the frame, in the title line.")
     if frame.drawings == 1:
