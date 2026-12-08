@@ -295,9 +295,6 @@ CONCEPT_FILES = [
 
 @pytest.mark.parametrize("explore_file", EXPLORE_FILES, ids=["claude", "codex", "gemini"])
 def test_explore_draws_look_options_instead_of_asking(explore_file):
-    """Run with concept for VIB-5883, explore asked four questions: three were
-    looks (how loud, show the cost, move or not) and one was a fact the ticket
-    already gave. The user rejected the batch and picked from drawn frames."""
     resolve_step = explore_file.read_text().split("## Step 2:", 1)[1].split("\n## ", 1)[0]
 
     assert "**Looks are drawn, not asked.**" in resolve_step
