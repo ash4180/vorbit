@@ -18,11 +18,13 @@ Preflight required connectors: confirm each needed connector is configured in Co
 
 **UI/UX asks research first.** A UI/UX ask is anything a user sees or does: screens, layout, flows, steps, wording, empty, error, or loading states, visual design, interactions, or other front-end behavior. When unsure, treat the ask as UI/UX. For these asks, do Step 3 before asking any product question: search with the words of the request, then come back here. Never open with questions. Write the question options from what the research found.
 
+**Looks are drawn, not asked.** How something looks or moves (layout, emphasis, color, size, motion, what a control shows) is never a question. Each look the research found becomes one option in Step 5, drawn side by side with your pick marked, and the user picks from the pictures. Ask only decisions that are not about looks, and only when they block the work.
+
 Ask questions via plain-text chat questions until every unknown that would block a PRD is either answered or explicitly parked as unresolved. Depth is set by the information need, not a count: a well-specified idea may need 4 targeted questions; a vague one may need 15. Size each batch to what the user can answer comfortably.
 
 Work in rounds. Each round asks every question that is answerable now; a question whose answer depends on another question still open in the same round waits for a later round. Mark a recommended option on every question. Facts are your job, never the user's: anything discoverable from the codebase, connected tools, or the web gets looked up between rounds — ask the user only for decisions. After each round of answers, recompute what became askable.
 
-**UI/UX asks, first question batch:** it must ask "Is this for existing code or a fresh idea?" Existing code: read the relevant screens and components before analyzing, and ground every proposal in them. Fresh idea: skip the codebase and ground proposals in reference research only.
+**UI/UX asks, existing code or a fresh idea:** when the request, the ticket or the codebase already answers it, do not ask. Ask "Is this for existing code or a fresh idea?" in the first question batch only when it is unclear. Existing code: read the relevant screens and components before analyzing, and ground every proposal in them. Fresh idea: skip the codebase and ground proposals in reference research only.
 
 Cover these categories, skipping any the user's request already settles:
 - Core functionality decisions
@@ -42,7 +44,7 @@ Every exploration gathers real evidence before analyzing. Research is never skip
 1. Named-brand asks ("like Linear", "like Stripe"): check `../references/design-knowledge/design-systems/INDEX.md` first. When a brand file exists, read it for exact colors, fonts, and guardrails instead of guessing from screenshots.
 2. Mobbin: search screens, flows, and sections for the pattern. Flows also show steps, transitions, and motion worth borrowing. Mobbin tools may need loading first and their server name varies: look them up by the name "mobbin" (connector discovery) before deciding Mobbin is not connected.
 3. Web search: search how real products solve the same problem, including products Mobbin lacks, their help docs, and UX write-ups.
-4. Once the user says the ask is for existing code, also read the current screens and components so proposals reuse what exists.
+4. Once the ask is known to be for existing code, also read the current screens and components so proposals reuse what exists.
 
 **Mobbin not found or failing: stop and ask.** When the lookup finds no Mobbin tools, or a Mobbin call fails, never go on with web search alone on your own. Tell the user what failed and ask them to pick one:
 - Reconnect Mobbin now (the reconnect step is in the execution contract's Connector Login Failures section). After they confirm, look Mobbin up again and run the Mobbin searches.

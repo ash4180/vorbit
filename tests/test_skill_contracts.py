@@ -281,6 +281,35 @@ def test_teach_word_limit_counts_only_its_own_words(teach_file):
     assert "Words inside a drawing do not count" in language_rules
 
 
+EXPLORE_FILES = [
+    CANONICAL_SKILLS / "explore" / "SKILL.md",
+    CODEX_SKILLS / "vorbit-shared" / "workflows" / "explore.md",
+    GEMINI_SKILLS / "vorbit-shared" / "workflows" / "explore.md",
+]
+CONCEPT_FILES = [
+    CANONICAL_SKILLS / "concept" / "SKILL.md",
+    CODEX_SKILLS / "vorbit-shared" / "workflows" / "concept.md",
+    GEMINI_SKILLS / "vorbit-shared" / "workflows" / "concept.md",
+]
+
+
+@pytest.mark.parametrize("explore_file", EXPLORE_FILES, ids=["claude", "codex", "gemini"])
+def test_explore_draws_look_options_instead_of_asking(explore_file):
+    resolve_step = explore_file.read_text().split("## Step 2:", 1)[1].split("\n## ", 1)[0]
+
+    assert "**Looks are drawn, not asked.**" in resolve_step
+    assert "is never a question" in resolve_step
+    assert 'it must ask "Is this for existing code or a fresh idea?"' not in resolve_step
+    assert "already answers it, do not ask" in resolve_step
+
+
+@pytest.mark.parametrize("concept_file", CONCEPT_FILES, ids=["claude", "codex", "gemini"])
+def test_concept_never_asks_which_look(concept_file):
+    list_step = concept_file.read_text().split("## Step 1:", 1)[1].split("\n## ", 1)[0]
+    assert "Never ask the user which look they want" in list_step
+    assert "the user picks from the pictures" in list_step
+
+
 def test_agent_neutral_references_do_not_drift():
     codex_references = CODEX_SKILLS / "vorbit-shared" / "references"
     gemini_references = GEMINI_SKILLS / "vorbit-shared" / "references"

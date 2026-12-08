@@ -61,11 +61,6 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 <span style="text-decoration: line-through">Fix the login button</span>
 </div>
 </div>
-<div style="position: absolute; left: 204px; bottom: 16px; width: 380px; height: 30px">
-<div data-cf="step" style="position: absolute; left: 0; top: 0; height: 30px; padding: 0 12px; border-radius: 999px; background: #1d1e22; border: 1px solid #2a2c32; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #e4e5e9; white-space: nowrap; animation: m_s1 8s linear infinite">1 · A task waits in the list</div>
-<div data-cf="step" style="position: absolute; left: 0; top: 0; height: 30px; padding: 0 12px; border-radius: 999px; background: #1d1e22; border: 1px solid #2a2c32; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #e4e5e9; white-space: nowrap; opacity: 0; animation: m_s2 8s linear infinite">2 · You check it</div>
-<div data-cf="step" style="position: absolute; left: 0; top: 0; height: 30px; padding: 0 12px; border-radius: 999px; background: #1d1e22; border: 1px solid #2a2c32; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #e4e5e9; white-space: nowrap; opacity: 0; animation: m_s3 8s linear infinite">3 · It moves down to Done</div>
-</div>
 </div>
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <button type="button" data-cf="tile" data-cf-at="1" onClick="{{ showStep }}" style="position: relative; height: 138px; box-sizing: border-box; padding: 12px; display: flex; align-items: center; gap: 16px; background: #121316; border: 1px solid #22242a; border-radius: 12px; color: inherit; font: inherit; text-align: left; cursor: pointer">
@@ -77,7 +72,7 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 </span>
 </span>
 <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
-<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">Open task</span>
+<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">1 · Task waits</span>
 <span data-cf="tile-line" style="font-size: 13px; line-height: 1.45; color: #a1a3ab">The task waits in the list.</span>
 </span>
 </button>
@@ -90,7 +85,7 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 </span>
 </span>
 <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
-<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">Just checked</span>
+<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">2 · Check it</span>
 <span data-cf="tile-line" style="font-size: 13px; line-height: 1.45; color: #a1a3ab">The box turns green before the row moves.</span>
 </span>
 </button>
@@ -103,7 +98,7 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 </span>
 </span>
 <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
-<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">Done list</span>
+<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">3 · Moves to Done</span>
 <span data-cf="tile-line" style="font-size: 13px; line-height: 1.45; color: #a1a3ab">The task sits under the open tasks, dimmed.</span>
 </span>
 </button>
@@ -123,7 +118,9 @@ badge: this.state.playing ? 'Stop the loop' : 'Play the loop',
 dot: this.state.playing ? '#3ecf8e' : '#5b5e68',
 toggle: (event) => {
 const playing = !this.state.playing;
-this.demo(event).forEach((part) => playing ? part.play() : part.pause());
+const parts = this.demo(event);
+const at = parts.length ? parts[0].currentTime : 0;
+parts.forEach((part) => { part.currentTime = at; playing ? part.play() : part.pause(); });
 this.setState({ playing: playing });
 },
 showStep: (event) => {
