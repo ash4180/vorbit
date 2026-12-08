@@ -115,7 +115,36 @@ CARDS = card("1", 1) + card("3", 2)
 
 
 def loop(drawing: str = SCREEN, tiles: str = CARDS, head: str = LOOP_STYLE, **changes: str) -> str:
+    changes.setdefault("script", check_frames.LOOP_SCRIPT)
     return frame(drawing_attrs=LOOP, drawing=drawing, tiles=tiles, head=head, **changes)
+
+
+# Every loop frame made before Play re-synced the parts carries this script.
+OLD_LOOP_SCRIPT = """
+class Component extends DCLogic {
+state = { playing: true };
+demo(event) {
+return event.currentTarget.closest('[data-cf="frame"]').getAnimations({ subtree: true });
+}
+renderVals() {
+return {
+badge: this.state.playing ? 'Stop the loop' : 'Play the loop',
+dot: this.state.playing ? '#3ecf8e' : '#5b5e68',
+toggle: (event) => {
+const playing = !this.state.playing;
+this.demo(event).forEach((part) => playing ? part.play() : part.pause());
+this.setState({ playing: playing });
+},
+showStep: (event) => {
+const at = Number(event.currentTarget.dataset.cfAt) * 1000;
+this.demo(event).forEach((part) => { part.pause(); part.currentTime = at; });
+this.setState({ playing: false });
+}
+};
+}
+}
+"""
+COPY_THE_SCRIPT = "Copy the script of examples/frame-motion.dc.html as it is"
 
 SENTENCE = "<p>This option moves the done tasks into a second list below.</p>"
 
@@ -198,6 +227,11 @@ BAD = {
     "loop-badge-without-a-handler": (loop(badge='<button data-cf="loop-badge">Stop the loop</button>'), "badge must be a <button>"),
     "loop-handler-not-in-script": (loop(script="class Component extends DCLogic { renderVals() { return { toggle: 0 }; } }"), '"showStep" is not in the script'),
     "loop-without-logic-class": (loop(script="const toggle = 0, showStep = 0;"), "class Component extends DCLogic"),
+    "loop-with-the-old-script": (loop(script=OLD_LOOP_SCRIPT), COPY_THE_SCRIPT),
+    "loop-script-with-one-changed-line": (
+        loop(script=check_frames.LOOP_SCRIPT.replace("part.currentTime = at;", "part.currentTime = 0;", 1)),
+        COPY_THE_SCRIPT,
+    ),
     "card-time-on-a-still-frame": (frame(tiles=card("1")), 'needs data-cf-motion="loop"'),
     "extra-closing-tag": (frame(drawing=SCREEN + "</div>"), "The layout will break"),
     "unclosed-tag": (frame(drawing=SCREEN + "<div><span>Open</span>"), "The layout will break"),
@@ -230,6 +264,11 @@ def test_loop_frame_with_four_cards_passes():
 )
 def test_loop_drawing_that_shows_something_without_animation_passes(drawing: str):
     assert check_frames.check_frame(loop(drawing=drawing)) == []
+
+
+def test_loop_script_may_differ_only_in_spaces_and_blank_lines():
+    spaced = "\n\n".join("    " + line for line in check_frames.LOOP_SCRIPT.splitlines())
+    assert check_frames.check_frame(loop(script=spaced)) == []
 
 
 def test_loop_card_times_may_be_parts_of_a_second():

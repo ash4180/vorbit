@@ -59,7 +59,7 @@ Build a `loop` drawing like `examples/frame-motion.dc.html`:
 - One card per step, in step order. Each card is a `<button data-cf="tile">` with `data-cf-at`: the second of the loop where its step holds still. A click jumps the demo to that second and stops it there.
 - The cards carry the step info. The card title starts with the step number, then the action: "2 · Pick Custom". The card line says what the user sees. No step caption on the drawing.
 - Each card has an outline that shows only during its step. Give each step its own keyframes, such as `m_s1` to `m_s3` in the example.
-- Keep the script of the example as it is. Change only the `data-cf-at` times.
+- Copy the script of the example as it is. The check fails a loop frame with any other script, because Play must put every part back in step. Change only the `data-cf-at` times on the cards.
 - Add `@media (prefers-reduced-motion: reduce)` with `animation: none`.
 - The picture on each card shows its step as a still close-up, so nothing is lost when the motion is off.
 

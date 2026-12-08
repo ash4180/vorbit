@@ -326,7 +326,48 @@ def _check_motion(frame: Frame, lowered: str) -> list[str]:
         problems.append(
             "the loop badge must be a <button> with a handler, so the viewer can stop and play the loop."
         )
-    return problems + _check_step_cards(frame)
+    return problems + _check_step_cards(frame) + _check_loop_script(frame)
+
+
+LOOP_SCRIPT = """
+class Component extends DCLogic {
+state = { playing: true };
+demo(event) {
+return event.currentTarget.closest('[data-cf="frame"]').getAnimations({ subtree: true });
+}
+renderVals() {
+return {
+badge: this.state.playing ? 'Stop the loop' : 'Play the loop',
+dot: this.state.playing ? '#3ecf8e' : '#5b5e68',
+toggle: (event) => {
+const playing = !this.state.playing;
+const parts = this.demo(event);
+const at = parts.length ? parts[0].currentTime : 0;
+parts.forEach((part) => { part.currentTime = at; playing ? part.play() : part.pause(); });
+this.setState({ playing: playing });
+},
+showStep: (event) => {
+const at = Number(event.currentTarget.dataset.cfAt) * 1000;
+this.demo(event).forEach((part) => { part.pause(); part.currentTime = at; });
+this.setState({ playing: false });
+}
+};
+}
+}
+"""
+
+
+def _script_lines(script: str) -> list[str]:
+    return [line.strip() for line in script.splitlines() if line.strip()]
+
+
+def _check_loop_script(frame: Frame) -> list[str]:
+    if _script_lines(frame.script) == _script_lines(LOOP_SCRIPT):
+        return []
+    return [
+        "the script is not the loop script. Copy the script of examples/frame-motion.dc.html as it is, "
+        "so Play puts every part of the demo back in step."
+    ]
 
 
 def _check_step_cards(frame: Frame) -> list[str]:
