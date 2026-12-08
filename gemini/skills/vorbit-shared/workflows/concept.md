@@ -12,6 +12,8 @@ Read and follow `../references/execution-contract.md` before starting.
 
 Name the row before you draw: the `today` frame first, then one frame per idea. Write next to each frame if it loops or stays still. A flow of more than four steps is several frames: one frame per part of 2 to 4 steps. A result that is not a choice (findings, references, a plan) is a row of `result` frames.
 
+Never ask the user which look they want, even when another skill such as explore runs with this one. Draw each look as its own frame, and the user picks from the pictures.
+
 When the idea changes a screen that exists in the code, read `references/screen-source.md` (from this skill's installed directory) and write the screen source file before you draw. Every drawing must look like the real product: the same layout, components, colors, type and features. The check compares each drawing with that file.
 
 ## Step 2: Draw each frame
