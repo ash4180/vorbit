@@ -118,7 +118,9 @@ badge: this.state.playing ? 'Stop the loop' : 'Play the loop',
 dot: this.state.playing ? '#3ecf8e' : '#5b5e68',
 toggle: (event) => {
 const playing = !this.state.playing;
-this.demo(event).forEach((part) => playing ? part.play() : part.pause());
+const parts = this.demo(event);
+const at = parts.length ? parts[0].currentTime : 0;
+parts.forEach((part) => { part.currentTime = at; playing ? part.play() : part.pause(); });
 this.setState({ playing: playing });
 },
 showStep: (event) => {
