@@ -93,13 +93,13 @@ When this run created records, delete them per `references/test-data.md` before 
 
 ## Step 3: Write the Report
 
-1. Run the write guards per `../_shared/spec-files.md`. Tag every problem `from this branch` or `pre-existing` per `../_shared/pre-existing-findings.md` Step 1.
+1. Run the write guards per `../_shared/spec-files.md`. Tag every problem `from this branch` or `pre-existing` per `../_shared/pre-existing-findings.md` Step 1. Then number them per its Bug numbers section.
 2. Write `qa-report.md` in the spec folder. Newest run on top; earlier runs stay untouched below.
 3. **One table, flow first.** Every plan flow gets one row, in plan order: flow name, result, and its problems or reason in the same row. The reader never jumps between tables to match a problem to its flow.
 4. **Three results only** in the human part: `Passed`, `Failed`, `Not done`. Every other label (flaky, blocked, needs decision, missing recording, PROD verified) becomes a short reason inside the row or goes under For developers.
 5. **No code words in the human part.** No file paths, test file names, ports, localhost, commit hashes, console error text, API or function names, load averages, or tool names. Say what the user saw.
-6. Each problem appears once in the human part, in its flow's row, with a `Watch` link. Suggested fixes, commands, raw runner totals, per-test inventories, old-bug tables, timing tables, and manifests go under `For developers`.
-7. Pre-existing problems: one line in the human part (count and flow names). The table with evidence and the Linear and Slack lines goes under For developers.
+6. Each problem appears once in the human part, in its flow's row, with its Bug number and a `Watch` link. After the Bug number it says "Step N: you see X. It should be Y." X names the wrong thing on screen, with the real values. Suggested fixes, commands, raw runner totals, per-test inventories, old-bug tables, timing tables, and manifests go under `For developers`.
+7. Pre-existing problems: one line in the human part (Bug numbers and flow names). The table with evidence and the Linear and Slack lines goes under For developers.
 8. Flows that are Not done for the same reason are summarised in the verdict line; their rows stay in the table.
 9. Count flows once. Each `QP#` command is one row; its tests are listed under For developers.
 10. Once the table is final, make the review recording. Read `references/review-recording.md`. It joins the run's clips into one video. A person can watch the whole run at once. Skip it when this run recorded no browser flow. Add the `Watch the whole run` line under the table.
@@ -111,14 +111,14 @@ When this run created records, delete them per `references/test-data.md` before 
 
 ## Run [YYYY-MM-DD HH:MM], took [h min]
 
-**Not ready.** [N] problems found. [M] flows could not be tested: [one reason].
-(or) **Ready.** Every flow passed.
+**Not ready.** [The count line, such as "3 bugs: 2 from this branch, 1 old."] [M] flows could not be tested: [one reason].
+(or) **Ready.** Every flow passed. [The count line, when old bugs exist.]
 
 | Flow | Result | Problems or reason |
 |---|---|---|
 | Who can see the Billing page | Passed | real accounts, [Watch](qa-screenshots/2026-10-16/172402/qa1-who-can-see.webm) |
-| Upgrade from Free, saved card | Failed | After "Pay": a normal card shows "Confirm with your bank" for a few seconds. [Watch](qa-screenshots/2026-10-16/172402/qa4-upgrade-saved-card.webm) |
-| Parts that could not be read | Failed | 1. Page says "No card on file" while the card lookup failed. [Watch](...) 2. Dialog still offers "Add a card". [Watch](...) |
+| Upgrade from Free, saved card | Failed | Bug 1. Step 4: you see "Confirm with your bank" for a few seconds, with a normal card. It should go straight to "Plan upgraded". [Watch](qa-screenshots/2026-10-16/172402/qa4-upgrade-saved-card.webm) |
+| Parts that could not be read | Failed | Bug 2. Step 2: you see "No card on file", but the card lookup failed. It should say the card could not load. [Watch](...) Bug 3. Step 3: you see "Add a card" in the dialog. It should not offer it. [Watch](...) |
 | Buy extra gems | Not done | need a workspace billed in gems |
 | Korean wording | Not done | needs a person who reads Korean |
 | Other screens still work | Passed | 8 of 8, [Watch](qa-screenshots/2026-10-16/172402/qr1-other-screens.webm) |
@@ -126,11 +126,11 @@ When this run created records, delete them per `references/test-data.md` before 
 
 Watch the whole run: [Watch](qa-screenshots/2026-10-16/172402/review.mp4)
 
-Old problems not caused by this branch: [count], in [flow names]. See For developers.
+Old bugs, not caused by this branch: Bug [N], old, in [flow name]. See For developers.
 
 ### What a person must do next
 
-1. Developer: fix the [N] problems. Details under For developers.
+1. Developer: fix the [N] bugs. Details under For developers.
 2. Tester: [provide X], then re-run the [M] Not done flows.
 3. [Designer or product]: [the human-only checks].
 
@@ -138,9 +138,9 @@ Old problems not caused by this branch: [count], in [flow names]. See For develo
 <summary>For developers</summary>
 
 - Tested: [branch], [revision, local changes yes or no], [environment], [browser, emulation label], [accounts], [run by]
-- One block per problem: expected, actual, screenshot, tag, console text when relevant, `Suggested fix:` (Step 2.7)
+- One block per problem, under its Bug number: expected, actual, screenshot, tag, console text when relevant, `Suggested fix:` (Step 2.7)
 - Automated runs: command, exit code, raw totals, manifest link, one line per test with its recording, unresolved failures
-- Pre-existing table: what, where, evidence it predates the branch, Linear and Slack lines
+- Pre-existing table: Bug number, what, where, evidence it predates the branch, Linear and Slack lines
 - API speed table when measured, temporary configs used, data created and deleted
 - Flow tests this run wrote, linked in `flow-tests/`, as tests a developer may add to the project
 
@@ -166,11 +166,11 @@ The hub is the one the caller names, else the one `python3 scripts/notion_hub.py
 
 ## Step 4: Report in the Session
 
-- Verdict, one line
+- Verdict and the count line
 - File path, and the Notion page URL when Step 3.5 ran
-- Problems in plain words (max 5; if more, count them and name the worst)
+- Each problem as a short numbered story under its Bug number: "To see it:", then numbered steps that say what the person does and what they see, then "The bug is step N." Tell at most 5; list the rest by Bug number only
 - Flows Not done, grouped by reason, with who can unblock each
-- Pre-existing problems, each with its Linear and Slack line, then the one batched ticket question per `../_shared/pre-existing-findings.md` Step 4
+- Pre-existing problems, each with its Bug number and its Linear and Slack line, then the one batched ticket question per `../_shared/pre-existing-findings.md` Step 4
 - Evidence folder path and links to the recordings of failed flows
 - The review recording path and its length. Or the missing tool, when it could not be made
 - Test data created, and any record that could not be deleted

@@ -108,7 +108,7 @@ Use the environment's native subagent mechanism when available. Run independent 
 | `tests` | Coverage gaps and missing realistic edge cases | Check whether tests exercise observable behavior and each changed branch. |
 | `types-and-simplicity` | Invariants, unnecessary complexity, dead code, comments | Review modified types and abstractions; flag only comments that are stale, misleading, or restate obvious code. |
 
-The orchestrator must deduplicate findings, verify each one against the source, and tag it `from this branch` or `pre-existing` (per the shared `pre-existing-findings.md` rule the skill loaded) before reporting it. Only branch findings feed the TL;DR merge risk.
+The orchestrator must deduplicate findings, verify each one against the source, and tag it `from this branch` or `pre-existing` (per the shared `pre-existing-findings.md` rule the skill loaded) before reporting it. Only branch findings feed the TL;DR merge risk. Then it numbers the bugs per the shared rule's Bug numbers section, most serious first.
 
 ### Failure handling
 
@@ -118,12 +118,15 @@ If any pass fails or times out, note the gap and continue. Never present an unve
 
 ## Report Template
 
+Every bug starts with its Bug number ("Bug 2:" or "Bug 3, old:") and keeps it in every section. Other findings keep a plain title.
+
 ```markdown
 # PR Review Report
 
 [With `--since` only: the scope line, such as "Changes since 3d84e3c: 3 files, +7/-6"]
 
 ## TL;DR
+[The count line, such as "2 bugs: 1 from this branch, 1 old."]
 [1-3 sentences with the most critical branch finding and merge risk; pre-existing findings do not raise merge risk]
 
 ## Static Analysis
@@ -158,6 +161,6 @@ If any pass fails or times out, note the gap and continue. Never present an unve
 [Or "No review rules file yet"]
 
 ## Action Items
-[Numbered list ordered by severity]
+[Bugs from this branch first, in Bug number order: "Bug 1: what to change". Then other findings, by severity]
 [Or "No action items — this PR looks good."]
 ```
