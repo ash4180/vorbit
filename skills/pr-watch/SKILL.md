@@ -1,6 +1,6 @@
 ---
 name: pr-watch
-description: Use when the user gives a teammate's pull request and asks to review it, QA it, comment on it, watch it for new pushes, and approve it. It reviews the PR diff, runs the QA flows in a browser, explains each problem as a short story, posts one plain comment with screenshots, and watches the PR on a timer, re-testing each new push. When the PR is clean it hands the PR to the user to approve, with the QA review recording (it approves itself only when told to), then saves a Slack draft reply. It never pushes to the author's branch. Requires the GitHub CLI and a PR URL, plus the Orca CLI for screenshots; do not use for your own PR (use prepare-pr), a review only (use review), QA only (use qa-report), or fixing the code.
+description: Use when the user gives a teammate's pull request and asks to review it, QA it, comment on it, watch it for new pushes, and approve it. It reviews the PR diff, runs the QA flows in a browser, explains each problem as a short numbered story, draws the bugs on a canvas when someone is watching, posts one plain comment with a link per frame (or screenshots), and watches the PR on a timer, re-testing each new push. When the PR is clean it hands the PR to the user to approve, with the QA review recording (it approves itself only when told to), then saves a Slack draft reply. It never pushes to the author's branch. Requires the GitHub CLI and a PR URL, plus the Orca CLI for screenshots; do not use for your own PR (use prepare-pr), a review only (use review), QA only (use qa-report), or fixing the code.
 ---
 
 # PR Watch Skill
@@ -69,21 +69,25 @@ A stopped monitor file is history. Ask before you start a new watch on the same 
 
 Do this before any question about the findings.
 
-1. Give the result first. Say how many problems you found. Say how many flows passed and how many were not done.
+1. Merge the review and QA findings, drop duplicates, and number the bugs once per the pre-existing rule. These numbers replace the ones in the review and QA reports. Give the result first: the count line. Say how many flows passed and how many were not done.
 2. Give the path of the review recording and how long it is. The user can watch it to decide. With no recording, give the report path.
-3. Tell each problem as a numbered story. Say who does what and what they see. Say which step is the bug. Say when it does not happen.
-4. Say how big it is and what the fix is.
-5. List pre-existing findings with their Linear and Slack lines. Ask the one batched ticket question from the pre-existing rule. Create no ticket without a yes.
-6. No problem from this branch? Say so. Then go to Step 7.
+3. For bugs the reader can see on screen, draw one findings row with the `concept` skill first: bug frames, each with a compare frame when the right state helps, then old-bug frames. Give each frame its Bug number. A compare frame shares its bug's number and is never counted. A check that works never gets a frame. Skip the row when no one is watching (an `Auto-comment` run or a wake-up), or when no canvas tools exist.
+4. Tell each bug as a numbered story under its Bug number. "To see it:", then numbered steps. Each step says what the person does and what they see. Use the same steps as the frame's cards. The bug step says "Step N: you see X. It should be Y.", with the real values. End with "The bug is step N." Say when it does not happen.
+5. Say how big it is and what the fix is.
+6. List pre-existing findings with their Linear and Slack lines. Ask the one batched ticket question from the pre-existing rule. Create no ticket without a yes.
+7. No problem from this branch? Say so. Then go to Step 7.
 
 ## Step 5: Comment on the PR
 
 1. Check the permission. "Leave a comment to the author" is already the go. Show no draft first. With no go and no `Auto-comment`, run `python3 scripts/pr_state.py set-status <N> waiting_for_user "comment needs a go"` and wait.
 2. Skip this step if a comment already exists for this head commit.
-3. Write the comment to a file by `references/comment-style.md`. Pick two screenshots from the run evidence folder. The before shows the problem. The after shows the same screen where it works. Never fake an after picture.
-4. Run `python3 scripts/comment_with_images.py --pr <N> --images <files> --body-file <comment file> --expect-head <commit>`. It uploads in the Orca browser. It posts once. It checks that each image loaded.
-5. Exit code 3 means GitHub needs a sign-in. Ask the user to sign in once in the Orca browser tab. Wait for "done". Run it again.
-6. On PASS, run `mark <N> commented <commit>`. Add the comment link to the Notes in the monitor file. On exit 7 the comment is posted but an image is broken. Tell the user, with the link. Never post a second comment.
+3. Write the comment to a file by `references/comment-style.md`.
+4. With a findings row from Step 4, the comment gets one canvas link per frame. Add no pictures or GIFs.
+5. With a findings row, before you post, ask the user to share the canvas with the author. It is private, and you cannot share it. Run `python3 scripts/pr_state.py set-status <N> waiting_for_user "share the canvas"`. Wait for "shared".
+6. With a findings row, check that `head_sha` from `python3 scripts/pr_state.py context <N>` equals the commit you tested. If not, post nothing: review and test the new commit from Step 2. Then run `gh pr comment <N> --body-file <comment file>`.
+7. With no findings row, pick two screenshots from the run evidence folder. The before shows the problem. The after shows the same screen where it works. Never fake an after picture. Run `python3 scripts/comment_with_images.py --pr <N> --images <files> --body-file <comment file> --expect-head <commit>`. It uploads in the Orca browser. It posts once. It checks that each image loaded.
+8. Exit code 3 means GitHub needs a sign-in. Ask the user to sign in once in the Orca browser tab. Wait for "done". Run it again.
+9. Once the comment is posted, run `mark <N> commented <commit>`. Add the comment link to the Notes in the monitor file. On exit 7 the comment is posted but an image is broken. Tell the user, with the link. Never post a second comment.
 
 ## Step 6: Watch the PR
 
