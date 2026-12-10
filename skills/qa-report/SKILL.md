@@ -80,7 +80,7 @@ Only when the plan has an API speed check with a limit and a PROD address. Then 
 Every problem from this branch gets a suggested fix. This skill suggests only; it never edits code. Suggestions appear only under For developers.
 
 1. Detect the stack once per run: React or Next.js when `package.json` lists `react` or `next`.
-2. React or Next project: load the `react-best-practices` skill, plus `ui-patterns` when the problem is a screen, form, list, or accessibility, so each fix names a pattern from those guides.
+2. React or Next project: load `ui-patterns` when the problem is a screen, form, list, or accessibility, so each fix names a pattern from that guide.
 3. Other stacks: match a nearby file in this repository that solves the same problem.
 4. Never suggest a new dependency or a library the project does not have.
 5. Locate the code first: `epic.md` task, then a repository search for the screen or component. When unclear, describe the change in plain words and mark the file `not located`. Never guess a path.

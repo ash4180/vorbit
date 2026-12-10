@@ -49,7 +49,7 @@ For requirements-driven work, record the source artifact ID/URL and update times
 
 ## Policy Composition
 
-`ux`, `ui-patterns`, and `react-best-practices` are supporting policies, not lifecycle stages. Apply them only when relevant. Repository conventions win over their framework examples; never introduce a new UI, data, caching, or animation stack silently.
+`ux` and `ui-patterns` are supporting policies, not lifecycle stages. Apply them only when relevant. Repository conventions win over their framework examples; never introduce a new UI, data, caching, or animation stack silently.
 
 ## Verification and Terminal Result
 
