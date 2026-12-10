@@ -51,7 +51,6 @@ PROJECTED_SKILLS: dict[str, str] = {
     "prepare-pr": "prepare-pr",
     "ux": "ux",
     "ui-patterns": "ui-patterns",
-    "react-best-practices": "react-best-practices",
 }
 
 AGENT_DIR_NAME: dict[str, str] = {
