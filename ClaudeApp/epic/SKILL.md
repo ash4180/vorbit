@@ -188,7 +188,6 @@ Analyze each task and add required skills:
 
 | If task involves... | Add Required Skill |
 |--------------------------|-------------------|
-| React/Next.js components | `react-best-practices` |
 | UI components, forms, modals, accessibility | `ui-patterns` |
 | Both React + UI work | Both skills |
 
@@ -432,7 +431,6 @@ US-XXX: As a [user], I want [goal]...
 
 | Skill | Path | Why |
 |-------|------|-----|
-| `react-best-practices` | `skills/react-best-practices/SKILL.md` | Performance patterns, waterfall elimination |
 | `ui-patterns` | `skills/ui-patterns/SKILL.md` | Accessibility, Tailwind, animation rules |
 
 *(Remove rows not applicable to this task)*
