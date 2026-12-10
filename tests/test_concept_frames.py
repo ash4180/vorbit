@@ -13,6 +13,7 @@ SKILL = Path(__file__).resolve().parents[1] / "skills" / "concept"
 SCRIPT = SKILL / "scripts" / "check_frames.py"
 EXAMPLE = SKILL / "examples" / "frame.dc.html"
 MOTION_EXAMPLE = SKILL / "examples" / "frame-motion.dc.html"
+BUG_EXAMPLE = SKILL / "examples" / "frame-bug.dc.html"
 
 
 def _load() -> ModuleType:
@@ -63,7 +64,7 @@ def frame(
     )
 
 
-@pytest.mark.parametrize("example", [EXAMPLE, MOTION_EXAMPLE], ids=["still", "loop"])
+@pytest.mark.parametrize("example", [EXAMPLE, MOTION_EXAMPLE, BUG_EXAMPLE], ids=["still", "loop", "bug"])
 def test_example_frames_pass(example: Path):
     assert check_frames.check_frame(example.read_text()) == []
 
@@ -321,6 +322,110 @@ def test_missing_file_fails(tmp_path: Path):
     )
     assert result.returncode == 1
     assert "cannot read the file" in result.stdout
+
+
+# ---- a bug row: one number per bug, so the reader can count the bugs ----
+
+
+def bug(number: int = 1, old: bool = False, **changes: str) -> str:
+    chip = f"Bug {number}, old" if old else f"Bug {number}"
+    return frame(kind="bug", chip=chip, title="A failed load keeps old rows", **changes)
+
+
+def compare(number: int = 1) -> str:
+    return frame(kind="compare", chip=f"Bug {number} compare", title="The same list after Refresh")
+
+
+def bug_card(at: str, step: int, mark: bool = False) -> str:
+    made = card(at, step)
+    return made.replace('data-cf="tile"', 'data-cf="tile" data-cf-bug', 1) if mark else made
+
+
+def looping_bug(*marks: bool) -> str:
+    tiles = "".join(bug_card(str(1 + 2 * index), index + 1, mark) for index, mark in enumerate(marks))
+    return loop(kind="bug", chip="Bug 1", tiles=tiles)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        bug(),
+        bug(2, old=True),
+        compare(),
+        looping_bug(False, True, False),
+        bug(tiles=tile()),
+        frame(kind="idea", chip="Bug report"),
+        frame(kind="result", chip="Works offline"),
+    ],
+    ids=["bug", "old-bug", "compare", "loop-with-one-bug-card", "still-bug", "idea-named-bug", "result-named-works"],
+)
+def test_bug_frames_pass(source: str):
+    assert check_frames.check_frame(source) == []
+
+
+BUG_BAD = {
+    "must-fix-chip-on-a-bug": (frame(kind="bug", chip="Must fix"), 'chip "Bug N" or "Bug N, old"'),
+    "bug-chip-on-a-compare": (frame(kind="compare", chip="Bug 1"), 'chip "Bug N compare"'),
+    "must-fix-on-a-result": (frame(kind="result", chip="Must fix"), 'data-cf-kind="bug"'),
+    "old-bug-on-a-result": (frame(kind="result", chip="Old bug"), 'data-cf-kind="bug"'),
+    "works-frame": (frame(kind="result", chip="Works"), "never as a frame"),
+    "loop-with-two-bug-cards": (looping_bug(True, True), "at most one card with data-cf-bug"),
+    "must-fix-in-the-subtitle": (bug(subtitle="Must fix before merge."), '"Must fix" is a verdict'),
+    "bug-card-on-an-idea": (loop(kind="idea", chip="A", tiles=bug_card("1", 1, True) + card("3", 2)), "only a bug frame"),
+}
+
+
+@pytest.mark.parametrize("case", BUG_BAD, ids=list(BUG_BAD))
+def test_bad_bug_frames_are_refused(case: str):
+    source, expected = BUG_BAD[case]
+    problems = check_frames.check_frame(source)
+    assert any(expected in problem for problem in problems), problems
+
+
+def test_bug_row_prints_the_bug_count(tmp_path: Path):
+    result = _run(tmp_path, bug(1), compare(1), bug(2, old=True))
+    assert result.returncode == 0, result.stdout
+    assert "BUGS drawn: 2 bugs: 1 from this branch, 1 old. 1 compare frame." in result.stdout
+
+
+def test_bug_count_drops_the_part_that_is_zero(tmp_path: Path):
+    result = _run(tmp_path, bug(1, old=True))
+    assert "BUGS drawn: 1 bug: 1 old. 0 compare frames." in result.stdout, result.stdout
+
+
+def test_one_bug_drawn_in_two_parts_counts_once(tmp_path: Path):
+    result = _run(tmp_path, bug(1), bug(1), bug(2))
+    assert "BUGS drawn: 2 bugs: 2 from this branch." in result.stdout, result.stdout
+
+
+@pytest.mark.parametrize(
+    "sources",
+    [(bug(2),), (bug(1), bug(3, old=True)), (looping_bug(False, False), looping_bug(False, True))],
+    ids=["code-only-bug-1-has-no-frame", "number-skips-a-code-only-bug", "long-bug-in-two-parts"],
+)
+def test_good_bug_rows_pass(sources: tuple[str, ...], tmp_path: Path):
+    result = _run(tmp_path, *sources)
+    assert result.returncode == 0, result.stdout
+
+
+BAD_BUG_ROWS = {
+    "works-frame-in-the-row": ((bug(1), frame(kind="result", chip="Step 1")), "only bug and compare frames"),
+    "number-goes-down": ((bug(2), bug(1)), "must go up"),
+    "loop-without-a-bug-card": ((looping_bug(False, False),), "exactly one card with data-cf-bug"),
+    "compare-before-its-bug": ((compare(1), bug(1)), "right after its bug"),
+    "compare-of-another-bug": ((bug(1), bug(2), compare(1)), "right after its bug"),
+    "old-bug-first": ((bug(1, old=True), bug(2)), "come first"),
+    "bug-split-apart": ((bug(1), bug(2), bug(1)), "sit together"),
+    "same-bug-old-and-new": ((bug(1), bug(1, old=True)), "every frame of Bug 1"),
+}
+
+
+@pytest.mark.parametrize("case", BAD_BUG_ROWS, ids=list(BAD_BUG_ROWS))
+def test_bad_bug_rows_are_refused(case: str, tmp_path: Path):
+    sources, expected = BAD_BUG_ROWS[case]
+    result = _run(tmp_path, *sources)
+    assert result.returncode == 1
+    assert expected in result.stdout, result.stdout
 
 
 # ---- screen source: the drawing must match the real project ----
