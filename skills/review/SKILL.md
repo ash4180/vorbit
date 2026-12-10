@@ -48,6 +48,9 @@ To detect without flag: if any argument matches an existing file or directory pa
 ## Review Voice
 
 - Do not report stylistic preferences as defects unless repository policy requires them.
+- Number bugs per the Bug numbers section of `../_shared/pre-existing-findings.md`.
+- A bug the reader can see on screen: "To see it:", then numbered steps. Each step says what the person does and what they see. The last line says "The bug is step N." Then HOW to fix.
+- A bug that lives only in the code: WHAT is wrong, WHY it matters, HOW to fix.
 
 ---
 
@@ -64,11 +67,12 @@ To detect without flag: if any argument matches an existing file or directory pa
    - **Naming**: Vague names like `Manager`, `Processor`
    - **Mocks**: Mock services where real ones work
 4. **Tag each finding** `from this branch` or `pre-existing` per `../_shared/pre-existing-findings.md` Step 1 (in file mode, "this branch" means the branch diff against the base branch; with no diff, every finding is in scope and none is pre-existing)
-5. **Present findings by severity, with concrete evidence**; pre-existing ones go in their own `Pre-existing (follow-up)` section at the end
-6. **For each issue**: WHAT is wrong, WHY it matters, HOW to fix
+5. **Present findings by severity, with concrete evidence**, each in the Review Voice form; pre-existing ones go in their own `Pre-existing (follow-up)` section at the end
 
 **Report Format:**
 ```
+1 bug: 1 old.
+
 ## file.ts - 2 issues
 
 ### Line 42: Over-engineered abstraction
@@ -82,7 +86,7 @@ HOW: Delete it. Git has history.
 
 ## Pre-existing (follow-up)
 
-### utils.ts:12: Date parsing ignores timezone
+### Bug 1, old, utils.ts:12: Date parsing ignores timezone
 WHAT: `parseDate()` drops the offset.
 EVIDENCE: lines unchanged on this branch, last touched in commit a1b2c3d on main.
 Linear: nothing found. Slack: not connected.

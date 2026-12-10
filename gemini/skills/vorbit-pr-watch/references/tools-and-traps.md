@@ -7,7 +7,7 @@ Read before Step 1.
 | Tool | Used for | If missing |
 |---|---|---|
 | `gh` (GitHub CLI) | PR facts, comments, approval | Stop. Say to install it and sign in. |
-| `orca` (Orca CLI) | Browser upload of screenshots | Stop Step 5. Say Orca is needed. Do not post text without the pictures. |
+| `orca` (Orca CLI) | Browser upload of screenshots, when the comment has no canvas links | Stop Step 5. Say Orca is needed. Do not post text without the pictures. |
 | Linear connector | Read the ticket | Stop Step 1.4. Follow the execution contract's connector login rule. |
 | Slack connector | Read the thread, save a draft | Skip Slack. Give the draft text to the user. |
 | Browser runner | QA flows | qa-report marks those flows Not done. |
@@ -31,7 +31,7 @@ Each prints JSON or a PASS or FAIL line. Run one with `--help` to see its option
 
 1. **Slack links.** `.../p1793154612071909` means ts `1793154612.071909`. A link to a reply carries `?thread_ts=`, and the thread root wins. `pr_state.py slack-ts` does both.
 2. **One thread, two PRs.** The thread may link more than one PR. Act only on the PR the user named.
-3. **Images.** `gh` cannot upload images. The Orca browser does it. The user signs in to GitHub once in that tab. Ask, then wait for "done".
+3. **Images.** A comment with canvas links has no images. `gh` cannot upload images. The Orca browser does it. The user signs in to GitHub once in that tab. Ask, then wait for "done".
 4. **Runner labels.** Do not trust a Passed label alone. Open the screenshots of each failed flow and of one passed flow.
 5. **Pre-existing problems.** A console warning seen on every page load is one. Tag it, search Linear and Slack, and ask once about tickets. Never create a ticket without a yes.
 6. **Test data.** Create it only on local or DEV. Name it `QA <date> <what>`. Log it. Delete it at the end.

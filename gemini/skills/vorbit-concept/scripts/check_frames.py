@@ -24,8 +24,13 @@ from screen_source import Design, check_design, check_sheet, load_sheet  # noqa:
 FRAME_WIDTH = 1280
 FRAME_HEIGHT = 760
 ROOTS = ("frame", "prototype")
-KINDS = ("today", "idea", "pick", "result")
+KINDS = ("today", "idea", "pick", "result", "bug", "compare")
+BUG_KINDS = ("bug", "compare")
 FIXED_CHIP = {"today": "Today", "pick": "My pick"}
+BUG_CHIP = re.compile(r"Bug (\d+)(, old)?")
+COMPARE_CHIP = re.compile(r"Bug (\d+) compare")
+VERDICT_CHIPS = frozenset(("must fix", "blocker", "works", "bug", "old bug", "no bug"))
+VERDICT_WORDS = re.compile(r"\b(?:must fix|blocker)\b", re.IGNORECASE)
 SLOTS = (
     "chip",
     "title",
@@ -88,6 +93,14 @@ class Tile:
     has_picture: bool = False
     title: str = ""
     line: str = ""
+    bug: bool = False
+
+
+@dataclass(frozen=True)
+class BugLabel:
+    number: int
+    old: bool = False
+    compare: bool = False
 
 
 @dataclass
@@ -133,6 +146,10 @@ class Frame:
     @property
     def root(self) -> str:
         return self.roots[0] if len(self.roots) == 1 else ""
+
+    @property
+    def chip(self) -> str:
+        return " ".join(" ".join(self.text["chip"]).split())
 
 
 class FrameReader(HTMLParser):
@@ -194,7 +211,9 @@ class FrameReader(HTMLParser):
             frame.drawings += 1
             frame.drawing_motion = values.get("data-cf-motion", "")
         elif slot == "tile":
-            frame.tiles.append(Tile(tag, values.get("data-cf-at"), bool(_events(values))))
+            frame.tiles.append(
+                Tile(tag, values.get("data-cf-at"), bool(_events(values)), bug="data-cf-bug" in values)
+            )
         elif slot == "tile-picture" and frame.tiles:
             frame.tiles[-1].has_picture = True
 
@@ -427,7 +446,7 @@ def _check_concept(frame: Frame, source: str) -> list[str]:
         else:
             problems.append(f'unknown slot data-cf="{slot}".')
 
-    chip = " ".join(frame.text["chip"]).strip()
+    chip = frame.chip
     title_words = count_words(" ".join(frame.text["title"]))
     subtitle_words = count_words(" ".join(frame.text["subtitle"]))
     fixed = FIXED_CHIP.get(frame.kind)
@@ -472,11 +491,42 @@ def _check_concept(frame: Frame, source: str) -> list[str]:
                 f"tile {number} line has {count_words(tile.line)} words. It needs 1 to {MAX_TILE_LINE_WORDS}."
             )
 
+    problems += _check_bug_parts(frame)
     if frame.stray_words:
         problems.append(f"{frame.stray_words} words sit outside every slot. Move them into a slot or delete them.")
     own = sum(count_words(" ".join(texts)) for texts in frame.text.values())
     if own > MAX_OWN_WORDS:
         problems.append(f"{own} of your own words. The limit is {MAX_OWN_WORDS}. Cut, or draw it.")
+    return problems
+
+
+def bug_label(frame: Frame) -> BugLabel | None:
+    if frame.kind == "bug" and (match := BUG_CHIP.fullmatch(frame.chip)):
+        return BugLabel(int(match.group(1)), old=bool(match.group(2)))
+    if frame.kind == "compare" and (match := COMPARE_CHIP.fullmatch(frame.chip)):
+        return BugLabel(int(match.group(1)), compare=True)
+    return None
+
+
+def _check_bug_parts(frame: Frame) -> list[str]:
+    problems: list[str] = []
+    if frame.kind == "bug" and not bug_label(frame):
+        problems.append(f'a bug frame needs the chip "Bug N" or "Bug N, old", found "{frame.chip}".')
+    elif frame.kind == "compare" and not bug_label(frame):
+        problems.append(f'a compare frame needs the chip "Bug N compare", found "{frame.chip}".')
+    elif frame.kind not in BUG_KINDS and frame.chip.lower() in VERDICT_CHIPS:
+        problems.append(
+            f'the chip "{frame.chip}" is a verdict. Draw a bug as data-cf-kind="bug" with the chip "Bug N". '
+            "Say what works in the reply, never as a frame."
+        )
+    words = " ".join(" ".join(texts) for slot, texts in frame.text.items() if slot != "chip")
+    if match := VERDICT_WORDS.search(words):
+        problems.append(f'"{match.group(0)}" is a verdict. Say what goes wrong on screen instead.')
+    bug_cards = sum(tile.bug for tile in frame.tiles)
+    if bug_cards and frame.kind != "bug":
+        problems.append("only a bug frame marks a card with data-cf-bug.")
+    elif bug_cards > 1:
+        problems.append(f"a bug frame marks at most one card with data-cf-bug. It marks {bug_cards}.")
     return problems
 
 
@@ -521,10 +571,72 @@ def check_frame(source: str, folder: Path | None = None) -> list[str]:
 
 
 def check_row(frames: list[Frame]) -> list[str]:
-    kinds = [frame.kind for frame in frames if frame.root == "frame"]
+    concept = [frame for frame in frames if frame.root == "frame"]
+    kinds = [frame.kind for frame in concept]
     if any(kind in ("idea", "pick") for kind in kinds) and kinds[0] != "today":
         return ['a row of ideas starts with a "today" frame.']
+    if any(kind in BUG_KINDS for kind in kinds):
+        return _check_bug_row(concept)
     return []
+
+
+def _check_bug_row(frames: list[Frame]) -> list[str]:
+    if any(frame.kind not in BUG_KINDS for frame in frames):
+        return ["a bug row holds only bug and compare frames. Say what works in the reply, never as a frame."]
+    problems: list[str] = []
+    old_of: dict[int, bool] = {}
+    looping: set[int] = set()
+    marks: dict[int, int] = {}
+    current = 0
+    for frame in frames:
+        label = bug_label(frame)
+        if label is None:
+            continue
+        number = label.number
+        if label.compare:
+            if number != current:
+                problems.append(f"Bug {number} compare must sit right after its bug, Bug {number}.")
+            continue
+        if number == current:
+            if old_of[number] != label.old:
+                problems.append(f"every frame of Bug {number} must say the same: from this branch, or old.")
+        elif number in old_of:
+            problems.append(f"the frames of Bug {number} must sit together.")
+        else:
+            if number < current:
+                problems.append(f"the bug numbers must go up. Bug {number} comes after Bug {current}.")
+            if not label.old and any(old_of.values()):
+                problems.append(
+                    f"bugs from this branch come first, then old bugs. Bug {number} comes after an old bug."
+                )
+            old_of[number] = label.old
+            current = number
+        if frame.drawing_motion == "loop":
+            looping.add(number)
+        marks[number] = marks.get(number, 0) + sum(tile.bug for tile in frame.tiles)
+    for number in sorted(looping):
+        if marks[number] != 1:
+            problems.append(
+                f"Bug {number} needs exactly one card with data-cf-bug across its frames: the step where "
+                f"the bug shows. It has {marks[number]}."
+            )
+    return problems
+
+
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def bug_count(frames: list[Frame]) -> str | None:
+    labels = [label for label in map(bug_label, frames) if label]
+    old_of = {label.number: label.old for label in labels if not label.compare}
+    if not old_of:
+        return None
+    old = sum(old_of.values())
+    new = len(old_of) - old
+    parts = [f"{new} from this branch"] * bool(new) + [f"{old} old"] * bool(old)
+    compares = sum(label.compare for label in labels)
+    return f"{_plural(len(old_of), 'bug')}: {', '.join(parts)}. {_plural(compares, 'compare frame')}."
 
 
 def main(argv: list[str]) -> int:
@@ -554,6 +666,9 @@ def main(argv: list[str]) -> int:
     loops = sum(frame.drawing_motion == "loop" for frame in concept)
     prototypes = len(frames) - len(concept)
     print(f"OK {len(concept)} frame(s), {loops} with a looping demo, {prototypes} prototype(s)")
+    count = bug_count(concept)
+    if count:
+        print(f"BUGS drawn: {count} Check them against the count line of the report.")
     if concept and not loops:
         print("NOTE no frame loops. A flow, an interaction or a change of state needs a looping demo.")
     if any(frame.source == NO_SOURCE for frame in frames):

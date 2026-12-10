@@ -8,7 +8,7 @@ Every frame is 1280 by 760 px and has the same parts. Start from `examples/frame
 
 | Slot (`data-cf`) | What goes in | Limit |
 |---|---|---|
-| `chip` | "Today", "My pick", or a short name such as "A" | 3 words |
+| `chip` | "Today", "My pick", "Bug 1", or a short name such as "A" | 3 words |
 | `title` | What this frame shows | 8 words |
 | `subtitle` | One line that says the main point | 16 words |
 | `drawing` | The design, 800 by 600 px, in its real place | exactly one |
@@ -28,6 +28,8 @@ Set `data-cf-kind` on the frame:
 - `idea`: one idea. The chip is a letter, a number or a short name.
 - `pick`: the idea you would choose. The chip says "My pick".
 - `result`: anything that is not a choice, such as a finding, a reference or one step of a plan.
+- `bug`: one bug, something that is broken. The chip says "Bug 1", or "Bug 3, old" for an old bug. See "A bug row".
+- `compare`: the right state, shown next to a bug. The chip says "Bug 1 compare".
 
 ## The drawing
 
@@ -54,7 +56,7 @@ Build a `loop` drawing like `examples/frame-motion.dc.html`:
 - The design itself moves. Animate the real parts with CSS `@keyframes`.
 - Every animation uses the same length and `linear infinite`, so all parts stay in step. 6 to 12 seconds for one loop.
 - Each step holds still long enough to read, then moves. The loop ends where it starts.
-- With all animation off, the drawing shows step 1. The canvas turns animation off while someone edits, so never hide every step layer at the start.
+- With all animation off, the drawing shows step 1, or the bug step in a `bug` frame. The canvas turns animation off while someone edits, so never hide every step layer at the start.
 - One `loop-badge` at the top right of the frame, at the end of the title line. Never inside the drawing. It is a `<button>`: it stops the loop, and plays it again.
 - One card per step, in step order. Each card is a `<button data-cf="tile">` with `data-cf-at`: the second of the loop where its step holds still. A click jumps the demo to that second and stops it there.
 - The cards carry the step info. The card title starts with the step number, then the action: "2 · Pick Custom". The card line says what the user sees. No step caption on the drawing.
@@ -68,12 +70,27 @@ Build a `loop` drawing like `examples/frame-motion.dc.html`:
 - One idea is one frame.
 - A row of ideas starts with a `today` frame. Then comes one frame per idea, in reading order.
 - Mark your pick with the `pick` kind. Never explain the pick in a paragraph.
-- A finding is the real screen, drawn clean. One problem per frame, or one problem per tile.
+- A finding is the real screen, drawn clean. One problem per frame, or one problem per tile. A bug follows "A bug row".
 - A reference from research is a `result` frame. Its drawing is the saved picture of that product. A reference with no picture stays out of the row.
 - A flow of 2 to 4 steps is one looping frame, not one frame per step.
 - A longer flow is cut into parts of 2 to 4 steps. One part is one looping frame. Put the parts side by side, in order, with the same chip. Start each title with its part: "Part 2 of 3". The step numbers go on from the part before.
 - A plan is one `result` frame per step. Each drawing shows what that step makes.
 - Open questions and reasons do not go on the canvas. They go in the chat reply or the document.
+
+## A bug row
+
+The reader must be able to count the bugs.
+
+- One bug is one `bug` frame, or one looping frame per part of a long flow. Bugs from this branch come first: "Bug 1", "Bug 2", with a red chip as in `examples/frame-bug.dc.html`. Old bugs, also on the base branch, go on with the next number: "Bug 3, old", with a grey chip like the loop badge.
+- Each bug keeps its number in the reply, the report and the PR comment. A bug with nothing to see on screen gets no frame but keeps its number, so the numbers in a row may skip.
+- A `compare` frame shows the same screen at the bug step, with what it should show: "Bug 1 compare", with a green chip like "My pick". Add one only when the right state helps. It sits right after its bug and is not counted as a bug.
+- A bug row holds only `bug` and `compare` frames, with no `today` frame. A case you checked that works goes in the reply, or in the list of checks at the top of the PR comment, never on a frame. No "Must fix", "Blocker" or "Works" on a frame.
+- Mark the card of the step where the bug shows with `data-cf-bug`: one card per bug, in the part where it shows. Copy `examples/frame-bug.dc.html`.
+  - That card's red outline always shows.
+  - Its line names the wrong thing on screen, with the real values: "Filter says Done, but the 3 open tasks stay." Never only "The load fails."
+  - Its picture puts the wrong thing next to what it should match, such as the filter above the old rows.
+  - With all animation off, the drawing shows the bug step.
+- On the canvas, the row title gives the count line of the report, for all bugs: "2 bugs on the Tasks page". Name each board "Bug 1 (from this branch) · <title>" or "Bug 3 (old, also on <base branch>) · <title>". Leave 80 px between the frames of one bug and 240 px before the next bug.
 
 ## The check
 
@@ -81,6 +98,6 @@ Run the check before you publish, with the files of one row in reading order:
 
 `python3 scripts/check_frames.py <frame file> [<frame file> ...]`
 
-A frame that fails is not published. Fix every `FAIL` line and run the check again. Never remove a `data-cf` slot to make the check pass.
+A frame that fails is not published. Fix every `FAIL` line and run the check again. Never remove a `data-cf` slot to make the check pass. For a bug row it also prints a `BUGS drawn:` line with the bugs it sees.
 
-The check cannot see everything. It cannot click: on the canvas, press Play on a looping frame and click each card and the badge yourself. It compares colors, fonts, components and features with the screen source, but it cannot measure layout, and it cannot see a mark drawn on the design. Those two rules are yours to keep.
+The check cannot see everything. It cannot click: on the canvas, press Play on a looping frame and click each card and the badge yourself. It compares colors, fonts, components and features with the screen source, but it cannot measure layout, and it cannot see a mark drawn on the design. It cannot see if a bug frame rests on its bug step, or if the bug card names the wrong thing. Those rules are yours to keep.
