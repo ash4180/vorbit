@@ -522,6 +522,13 @@ def _check_bug_parts(frame: Frame) -> list[str]:
     words = " ".join(" ".join(texts) for slot, texts in frame.text.items() if slot != "chip")
     if match := VERDICT_WORDS.search(words):
         problems.append(f'"{match.group(0)}" is a verdict. Say what goes wrong on screen instead.')
+    if frame.kind == "bug" and not frame.design.bug_marks:
+        problems.append(
+            "a bug frame must mark the wrong part of the screen at the bug step. "
+            "Put data-cf-bug-mark on it, as in examples/frame-bug.dc.html."
+        )
+    elif frame.kind != "bug" and frame.design.bug_marks:
+        problems.append("only a bug frame marks the screen with data-cf-bug-mark.")
     bug_cards = sum(tile.bug for tile in frame.tiles)
     if bug_cards and frame.kind != "bug":
         problems.append("only a bug frame marks a card with data-cf-bug.")

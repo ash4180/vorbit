@@ -21,6 +21,7 @@ GENERIC_FONTS = frozenset(
     "serif sans-serif monospace cursive fantasy system-ui ui-sans-serif ui-serif "
     "ui-monospace ui-rounded inherit initial unset -apple-system blinkmacsystemfont".split()
 )
+BUG_MARK_COLORS = frozenset(("#ff8da1", "#e11d48"))
 COLOR_PATTERN = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\([^)]*\)")
 FONT_PATTERN = re.compile(r"font-family\s*:\s*([^;]+)")
 
@@ -82,10 +83,15 @@ class Design:
     fonts: list[str] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     texts: list[str] = field(default_factory=list)
+    bug_marks: int = 0
 
     def add_element(self, attrs: dict[str, str]) -> None:
         style = attrs.get("style", "")
-        self.colors += colors_in(" ".join((style, attrs.get("fill", ""), attrs.get("stroke", ""))))
+        found = colors_in(" ".join((style, attrs.get("fill", ""), attrs.get("stroke", ""))))
+        if "data-cf-bug-mark" in attrs:
+            self.bug_marks += 1
+            found = [color for color in found if color.rgb not in BUG_MARK_COLORS]
+        self.colors += found
         self.fonts += fonts_in(style)
         if attrs.get("data-src"):
             self.sources.append(attrs["data-src"])
