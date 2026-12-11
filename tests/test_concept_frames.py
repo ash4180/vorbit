@@ -327,8 +327,12 @@ def test_missing_file_fails(tmp_path: Path):
 # ---- a bug row: one number per bug, so the reader can count the bugs ----
 
 
+SCREEN_MARKED = SCREEN.replace('<div class="row">', '<div class="row" data-cf-bug-mark>', 1)
+
+
 def bug(number: int = 1, old: bool = False, **changes: str) -> str:
     chip = f"Bug {number}, old" if old else f"Bug {number}"
+    changes.setdefault("drawing", SCREEN_MARKED)
     return frame(kind="bug", chip=chip, title="A failed load keeps old rows", **changes)
 
 
@@ -343,7 +347,7 @@ def bug_card(at: str, step: int, mark: bool = False) -> str:
 
 def looping_bug(*marks: bool) -> str:
     tiles = "".join(bug_card(str(1 + 2 * index), index + 1, mark) for index, mark in enumerate(marks))
-    return loop(kind="bug", chip="Bug 1", tiles=tiles)
+    return loop(kind="bug", chip="Bug 1", tiles=tiles, drawing=SCREEN_MARKED)
 
 
 @pytest.mark.parametrize(
@@ -372,6 +376,9 @@ BUG_BAD = {
     "loop-with-two-bug-cards": (looping_bug(True, True), "at most one card with data-cf-bug"),
     "must-fix-in-the-subtitle": (bug(subtitle="Must fix before merge."), '"Must fix" is a verdict'),
     "bug-card-on-an-idea": (loop(kind="idea", chip="A", tiles=bug_card("1", 1, True) + card("3", 2)), "only a bug frame"),
+    "bug-without-a-screen-mark": (bug(drawing=SCREEN), "mark the wrong part of the screen"),
+    "screen-mark-on-an-idea": (frame(kind="idea", chip="A", drawing=SCREEN_MARKED), "only a bug frame marks the screen"),
+    "screen-mark-on-a-compare": (frame(kind="compare", chip="Bug 1 compare", drawing=SCREEN_MARKED), "only a bug frame marks the screen"),
 }
 
 
@@ -514,6 +521,28 @@ SOURCE_BAD = {
 def test_drawing_that_does_not_match_the_project_is_refused(case: str, tmp_path: Path):
     drawing, changes, expected = SOURCE_BAD[case]
     source = frame(drawing=drawing, source=_project(tmp_path, **changes))
+    problems = check_frames.check_frame(source, tmp_path)
+    assert any(expected in problem for problem in problems), problems
+
+
+BUG_MARK = '<div data-cf-bug-mark style="background: rgba(255,141,161,0.12); color: #ff8da1"><span>Task 9</span></div>'
+
+
+def test_bug_red_is_allowed_on_the_marked_part_of_a_real_screen(tmp_path: Path):
+    source = bug(drawing=REAL_SCREEN + BUG_MARK, source=_project(tmp_path))
+    assert check_frames.check_frame(source, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "extra, expected",
+    [
+        ('<i style="color: #ff8da1"></i>', "#ff8da1"),
+        ('<div data-cf-bug-mark style="color: #00ff00"></div>', "#00ff00"),
+    ],
+    ids=["bug-red-off-the-mark", "other-color-on-the-mark"],
+)
+def test_only_bug_red_on_the_mark_skips_the_project_colors(extra: str, expected: str, tmp_path: Path):
+    source = bug(drawing=REAL_SCREEN + BUG_MARK + extra, source=_project(tmp_path))
     problems = check_frames.check_frame(source, tmp_path)
     assert any(expected in problem for problem in problems), problems
 

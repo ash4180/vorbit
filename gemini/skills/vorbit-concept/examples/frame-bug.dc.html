@@ -18,6 +18,10 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 @keyframes b_wait{0%,24%{opacity:1}27%,46%{opacity:.45}49%,100%{opacity:1}}
 @keyframes m_s1{0%,22%{opacity:1}25%,97%{opacity:0}100%{opacity:1}}
 @keyframes m_s2{0%,24%{opacity:0}27%,46%{opacity:1}49%,100%{opacity:0}}
+@keyframes m_s3{0%,46%{opacity:0}49%,97%{opacity:1}100%{opacity:0}}
+@keyframes b_row{0%,46%{background-color:#1b1c21;border-color:#2c2e35}49%,97%{background-color:rgba(255,141,161,0.12);border-color:rgba(255,141,161,0.3)}100%{background-color:#1b1c21;border-color:#2c2e35}}
+@keyframes b_seg{0%,46%{background-color:#2c2e35}49%,97%{background-color:rgba(255,141,161,0.18)}100%{background-color:#2c2e35}}
+@keyframes b_segtext{0%,46%{color:#ededed}49%,97%{color:#ff8da1}100%{color:#ededed}}
 @media (prefers-reduced-motion: reduce){*{animation:none !important}}
 </style>
 </helmet>
@@ -42,21 +46,21 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 <div style="font-size: 20px; font-weight: 600">Tasks</div>
 <span style="margin-left: auto; display: flex; height: 32px; box-sizing: border-box; padding: 3px; border-radius: 8px; background: #17181c; border: 1px solid #2c2e35; font-size: 12px; font-weight: 500">
 <span style="position: relative; width: 56px; display: flex; align-items: center; justify-content: center; border-radius: 6px"><span style="position: absolute; inset: 0; border-radius: 6px; background: #2c2e35; opacity: 0; animation: b_open 8s linear infinite"></span><span style="position: relative">Open</span></span>
-<span style="position: relative; width: 56px; display: flex; align-items: center; justify-content: center; border-radius: 6px"><span style="position: absolute; inset: 0; border-radius: 6px; background: #2c2e35; animation: b_done 8s linear infinite"></span><span style="position: relative">Done</span></span>
+<span style="position: relative; width: 56px; display: flex; align-items: center; justify-content: center; border-radius: 6px"><span data-cf-bug-mark style="position: absolute; inset: 0; border-radius: 6px; background: rgba(255,141,161,0.18); animation: b_done 8s linear infinite, b_seg 8s linear infinite"></span><span data-cf-bug-mark style="position: relative; color: #ff8da1; animation: b_segtext 8s linear infinite">Done</span></span>
 </span>
 <button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #34363e; background: #24262c; color: #ededed; font: 500 12px Inter, system-ui, sans-serif">New task</button>
 </div>
 <div style="height: 2px; border-radius: 2px; background: #3ecf8e; opacity: 0; animation: b_load 8s linear infinite"></div>
 <div style="display: flex; flex-direction: column; gap: 12px; animation: b_wait 8s linear infinite">
-<div style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: #1b1c21; border: 1px solid #2c2e35; display: flex; align-items: center; gap: 12px; font-size: 14px">
+<div data-cf-bug-mark style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: rgba(255,141,161,0.12); border: 1px solid rgba(255,141,161,0.3); display: flex; align-items: center; gap: 12px; font-size: 14px; animation: b_row 8s linear infinite">
 <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border-radius: 5px; border: 1.5px solid #5b5e68"></span>
 <span>Write the release notes</span>
 </div>
-<div style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: #1b1c21; border: 1px solid #2c2e35; display: flex; align-items: center; gap: 12px; font-size: 14px">
+<div data-cf-bug-mark style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: rgba(255,141,161,0.12); border: 1px solid rgba(255,141,161,0.3); display: flex; align-items: center; gap: 12px; font-size: 14px; animation: b_row 8s linear infinite">
 <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border-radius: 5px; border: 1.5px solid #5b5e68"></span>
 <span>Review the pricing page</span>
 </div>
-<div style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: #1b1c21; border: 1px solid #2c2e35; display: flex; align-items: center; gap: 12px; font-size: 14px">
+<div data-cf-bug-mark style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: rgba(255,141,161,0.12); border: 1px solid rgba(255,141,161,0.3); display: flex; align-items: center; gap: 12px; font-size: 14px; animation: b_row 8s linear infinite">
 <span style="width: 16px; height: 16px; flex: none; box-sizing: border-box; border-radius: 5px; border: 1.5px solid #5b5e68"></span>
 <span>Fix the login button</span>
 </div>
@@ -80,12 +84,12 @@ a{color:#8ab4ff}a:hover{color:#b3cdff}
 <span data-cf="tile-line" style="font-size: 13px; line-height: 1.45; color: #a1a3ab">The list starts to reload.</span>
 </span>
 </button>
-<button type="button" data-cf="tile" data-cf-bug data-cf-at="6" onClick="{{ showStep }}" style="position: relative; height: 138px; box-sizing: border-box; padding: 12px; display: flex; align-items: center; gap: 16px; background: #121316; border: 1px solid #22242a; border-radius: 12px; color: inherit; font: inherit; text-align: left; cursor: pointer">
-<span aria-hidden="true" style="position: absolute; inset: -1px; border-radius: 12px; border: 2px solid #e11d48; pointer-events: none"></span>
+<button type="button" data-cf="tile" data-cf-bug data-cf-at="6" onClick="{{ showStep }}" style="position: relative; height: 138px; box-sizing: border-box; padding: 12px; display: flex; align-items: center; gap: 16px; background: rgba(255,141,161,0.18); border: 1px solid #22242a; border-radius: 12px; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="position: absolute; inset: -1px; border-radius: 12px; border: 2px solid #3ecf8e; opacity: 0; pointer-events: none; animation: m_s3 8s linear infinite"></span>
 <span data-cf="tile-picture" style="width: 150px; height: 112px; flex: none; box-sizing: border-box; padding: 14px; border-radius: 8px; background: #0e0f12; display: flex; flex-direction: column; justify-content: center; gap: 8px"><span style="display: flex; align-self: flex-start; height: 22px; box-sizing: border-box; padding: 2px; border-radius: 6px; background: #17181c; border: 1px solid #2c2e35; font-size: 9px; font-weight: 500"><span style="width: 36px; display: flex; align-items: center; justify-content: center; border-radius: 4px">Open</span><span style="width: 36px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #2c2e35">Done</span></span><span style="height: 26px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; background: #1b1c21; border: 1px solid #2c2e35; display: flex; align-items: center; gap: 7px; font-size: 10px"><span style="width: 11px; height: 11px; flex: none; box-sizing: border-box; border-radius: 3px; border: 1.5px solid #5b5e68"></span><span>Write the notes</span></span><span style="height: 26px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; background: #1b1c21; border: 1px solid #2c2e35; display: flex; align-items: center; gap: 7px; font-size: 10px"><span style="width: 11px; height: 11px; flex: none; box-sizing: border-box; border-radius: 3px; border: 1.5px solid #5b5e68"></span><span>Fix the login</span></span></span>
 <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
-<span data-cf="tile-title" style="font-size: 15px; font-weight: 600">3 · Load fails</span>
-<span data-cf="tile-line" style="font-size: 13px; line-height: 1.45; color: #a1a3ab">Filter says Done, but the 3 open tasks stay.</span>
+<span data-cf="tile-title" style="font-size: 15px; font-weight: 600; color: #ff8da1">3 · Load fails</span>
+<span data-cf="tile-line" style="font-size: 13px; line-height: 1.45; color: rgba(255,141,161,0.72)">Filter says Done, but the 3 open tasks stay.</span>
 </span>
 </button>
 </div>
