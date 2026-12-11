@@ -37,6 +37,7 @@ Set `data-cf-kind` on the frame:
 - Inside the drawing, the design uses the product's own layout, components, colors and type, taken from the screen source file. The frame around it stays as in the example.
 - Nothing of yours goes on the design: no labels, captions, badges, chips, callouts, arrows, numbered dots or extra outlines.
 - To show the part that differs, give it a tile with a close-up. Never mark it on the design.
+- One exception: a `bug` frame marks the wrong part of the screen at the bug step. See "A bug row".
 - Never write a paragraph, a long list or a text table in a frame. A frame full of sentences is a memo.
 
 ## Motion
@@ -86,10 +87,15 @@ The reader must be able to count the bugs.
 - A `compare` frame shows the same screen at the bug step, with what it should show: "Bug 1 compare", with a green chip like "My pick". Add one only when the right state helps. It sits right after its bug and is not counted as a bug.
 - A bug row holds only `bug` and `compare` frames, with no `today` frame. A case you checked that works goes in the reply, or in the list of checks at the top of the PR comment, never on a frame. No "Must fix", "Blocker" or "Works" on a frame.
 - Mark the card of the step where the bug shows with `data-cf-bug`: one card per bug, in the part where it shows. Copy `examples/frame-bug.dc.html`.
-  - That card's red outline always shows.
+  - That card always has a light red background, a red title and a soft red line. Its green outline shows during its step, like every other card. Never draw a red outline on it.
   - Its line names the wrong thing on screen, with the real values: "Filter says Done, but the 3 open tasks stay." Never only "The load fails."
   - Its picture puts the wrong thing next to what it should match, such as the filter above the old rows.
   - With all animation off, the drawing shows the bug step.
+- At the bug step, mark the wrong part of the screen with `data-cf-bug-mark`. Copy `examples/frame-bug.dc.html`.
+  - Mark every part that the card line names, such as the Done filter and the 3 old rows.
+  - The mark is a light red background, the same red as the bug card. Change the real part itself. Never add an outline, an arrow or a label.
+  - The mark shows only during the bug step. Write the marked look in the part's own style, so it shows with all animation off. Its keyframes bring back the normal look in the other steps.
+  - A `compare` frame has no mark.
 - On the canvas, the row title gives the count line of the report, for all bugs: "2 bugs on the Tasks page". Name each board "Bug 1 (from this branch) · <title>" or "Bug 3 (old, also on <base branch>) · <title>". Leave 80 px between the frames of one bug and 240 px before the next bug.
 
 ## The check
@@ -98,6 +104,6 @@ Run the check before you publish, with the files of one row in reading order:
 
 `python3 scripts/check_frames.py <frame file> [<frame file> ...]`
 
-A frame that fails is not published. Fix every `FAIL` line and run the check again. Never remove a `data-cf` slot to make the check pass. For a bug row it also prints a `BUGS drawn:` line with the bugs it sees.
+A frame that fails is not published. Fix every `FAIL` line and run the check again. Never remove a `data-cf` slot to make the check pass. For a bug row it also prints a `BUGS drawn:` line with the bugs it sees. It refuses a bug frame with no `data-cf-bug-mark`. The bug red passes the color check only on a marked part.
 
-The check cannot see everything. It cannot click: on the canvas, press Play on a looping frame and click each card and the badge yourself. It compares colors, fonts, components and features with the screen source, but it cannot measure layout, and it cannot see a mark drawn on the design. It cannot see if a bug frame rests on its bug step, or if the bug card names the wrong thing. Those rules are yours to keep.
+The check cannot see everything. It cannot click: on the canvas, press Play on a looping frame and click each card and the badge yourself. It compares colors, fonts, components and features with the screen source, but it cannot measure layout, and it cannot see a mark drawn on the design. It cannot see if a bug frame rests on its bug step, if the bug card names the wrong thing, or if the mark sits on the wrong part. Those rules are yours to keep.
