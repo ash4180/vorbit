@@ -613,6 +613,8 @@ PAGE = (
     "</style></head><body><h1>Members</h1><a href='/docs'>Docs</a><button id='add'>Add member</button>"
     "<table><tbody><tr><td>Ann</td><td>Admin</td></tr><tr><td>Bo</td><td>Member</td></tr></tbody></table>"
     '<input type="password" value="private-test-value"><input type="text" value="public-name">'
+    '<input type="text" style="-webkit-text-security:disc" value="private-pin-value">'
+    '<textarea style="-webkit-text-security:disc">private-note-value</textarea>'
     f"<p>{'A product may show a long line of words to its users. ' * 8}</p></body></html>"
 )
 
@@ -637,7 +639,9 @@ def test_copied_screen_passes_the_check(tmp_path: Path):
     assert result.returncode == 0, result.stderr
     copied_frame = (tmp_path / "01-members.dc.html").read_text()
     assert "private-test-value" not in copied_frame
-    assert 'value="••••••"' in copied_frame
+    assert "private-pin-value" not in copied_frame
+    assert "private-note-value" not in copied_frame
+    assert copied_frame.count('value="••••••"') == 2
     assert 'value="public-name"' in copied_frame
     assert check_frames.check_frame(copied_frame) == []
     assert "Add member" in copied_frame and "rgb(51, 51, 68)" in copied_frame

@@ -419,12 +419,13 @@ async function serializeScreen() {
       if (el.placeholder && !el.value) {
         extra += ` data-ph="${placeholders.push(getComputedStyle(el, '::placeholder').color) - 1}"`;
       }
+      const hidden = el.type === 'password' || !['', 'none'].includes(style.getPropertyValue('-webkit-text-security'));
+      const value = hidden && el.value ? '••••••' : el.value;
       if (tag === 'input') {
         if (el.checked) extra += ' checked';
-        const value = el.type === 'password' && el.value ? '••••••' : el.value;
         return add({ ...made, name: 'input', attrs: ` value="${attr(value)}"${extra}`, kids: null });
       }
-      if (tag === 'textarea') return add({ ...made, name: 'textarea', attrs: extra, kids: [text(el.value)] });
+      if (tag === 'textarea') return add({ ...made, name: 'textarea', attrs: extra, kids: [text(value)] });
       const options = [...el.options].map((option) => `<option${option.selected ? ' selected' : ''}>${text(option.text)}</option>`);
       return add({ ...made, name: 'select', attrs: extra, kids: [options.join('')] });
     }
