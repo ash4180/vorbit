@@ -1,7 +1,0 @@
-interface:
-  display_name: "Vorbit QA Plan"
-  short_description: "Build a QA test plan a person or the agent can run"
-  default_prompt: "Use $vorbit-qa-plan to build the QA test plan for the current branch specs."
-
-policy:
-  allow_implicit_invocation: true

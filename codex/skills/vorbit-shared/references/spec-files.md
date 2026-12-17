@@ -14,11 +14,11 @@ Files, one owner each:
 
 - `prd.md` — written by the **prd** skill. Canonical requirements: user stories, acceptance criteria, flows, constraints, success criteria.
 - `epic.md` — written by the **epic** skill. Technical plan: one section per story, fully specified tasks, implementation order, task status. A plan made from a Linear ticket has no `prd.md`: its header names the ticket (`Ticket:` line) and its `Requirements from [ticket ID]` baseline is the requirements source. The ticket skill may change that baseline only with the user's approval in its preview.
-- `qa-plan.md` — written by the **qa-plan** skill. Test plan that a person or the agent runs: story checks, edge cases, device matrix, regression, performance, plus automated E2E runs when the project has a runner. Whoever tests ticks a check's box on a pass, unticks it on Failed or Not done, and adds or replaces its `Result:` line. The qa-report skill updates both, but only after a real observed run (automated command or agent-run browser check), never by guessing.
-- `qa-report.md` — written by the **qa-report** skill. Dated run history, newest run first, with a ready/not-ready verdict; old run sections are never rewritten. Other skills never edit it, and its content never goes to Linear.
+- `qa-plan.md` — written by the **qa** skill. The test plan: one check per user flow, with its steps, expected result, and the data it needs. The qa skill's result script sets each check's box and `Result:` line after a real run, never by guessing. A person who tests by hand writes the same line. `prepare-pr` reads it for the PR's "Not tested yet" list.
 - `explore/YYYY-MM-DD-<topic>.md` (+ `.html` for UI/UX asks) — written by the **explore** skill. Dated research: one approved exploration per file, never overwritten, with its visual solution page and its `-refs/` folder of reference pictures beside it. Unlike the files above, explore files are not tied to one branch: they carry a `Branch:` line for context but never trigger the mismatch stop, and the protected-branch confirm below does not apply to them.
 - `pr<N>-monitor.md`: written by the **pr-watch** skill. Watch state for one teammate's PR: commits reviewed and commented, standing permissions, Slack thread ids, and a tick log. Its `## Notes` section is free text for the skill. Other skills never edit it.
-- `qa-screenshots/<YYYY-MM-DD>/<HHMMSS>/` — written by the **qa-report** skill. One unique folder per run (add a numeric suffix on collision), containing screen recordings, the joined review recording (`review.mp4`), screenshots, runner results, and evidence manifests linked from `qa-report.md` by relative path. Earlier date-only folders remain valid; never overwrite their evidence. Other skills never write here. Gitignored with the rest of `.vorbit/`, so sharing a local report requires copying its evidence folder too.
+
+QA evidence is not a spec file. Recordings, screenshots, Playwright reports and the QA result file live outside every worktree, in `~/.vorbit/qa/<repo>/runs/`. They never go to GitHub. An older worktree may still hold a `qa-report.md` file and a `qa-screenshots/` folder from an earlier Vorbit version: leave them alone.
 
 ## Guards (before any spec write)
 
@@ -37,7 +37,7 @@ Files, one owner each:
 Spec files live in the worktree where they were written, and they are gitignored:
 
 - They never appear in commits, PRs, or clones on other machines.
-- They do not follow the branch into another worktree. Run the whole chain (prd → epic → ticket → implement → qa-plan → qa-report) inside one worktree.
+- They do not follow the branch into another worktree. Run the whole chain (prd → epic → ticket → implement → review → qa → prepare-pr) inside one worktree.
 - If an expected spec file is missing, run `git worktree list` and report which sibling worktree may hold it before doing anything else. Never silently regenerate a missing spec.
 - Deleting the worktree deletes its specs. The Linear summaries are the only durable copy, and they are summaries — not the full spec.
 

@@ -331,7 +331,7 @@ def test_an_unknown_release_point_is_an_error(repo, arguments):
 # --- the skills that use it --------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("skill", ["prepare-pr", "qa-plan", "qa-report"])
+@pytest.mark.parametrize("skill", ["prepare-pr", "qa"])
 def test_the_skills_call_the_script_by_a_path_that_exists(skill):
     canonical = ROOT / "skills" / skill / "SKILL.md"
     projected = [ROOT / agent / "skills/vorbit-shared/workflows" / f"{skill}.md" for agent in ("codex", "gemini")]

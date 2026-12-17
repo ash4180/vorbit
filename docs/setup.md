@@ -70,14 +70,14 @@ Claude Code reads `.claude/rules/` in each project instead.
 - At least one supported agent CLI: Claude Code, Codex CLI, or Gemini CLI
 - **External capabilities used by workflows:**
   - **Mobbin MCP and web search**: explore research. Explore stops and asks when Mobbin is not connected
-  - **Linear**: optional summary tickets (ticket), task status for implement and loops, PR status updates, follow-up checks in review and qa-report. Spec files stay canonical
+  - **Linear**: optional summary tickets (ticket), task status for implement and loops, PR status updates, follow-up checks in review and qa. Spec files stay canonical
   - **Figma/FigJam**: Figma design work and journey diagrams. Journey must load the connector's current `figma-generate-diagram` prerequisite
   - **Webflow**: Webflow page, template, and component mutation
   - **GitHub CLI or equivalent authenticated GitHub tooling**: prepare-pr
-  - **Playwright or a browser-automation MCP**: qa-report runs the automated checks and clicks through manual ones
-  - **Slack**: optional. qa-report searches prior discussion before it suggests a follow-up ticket. pr-watch reads the thread and saves a draft reply
+  - **Playwright**: qa runs every check as a recorded Playwright test. Without it, qa needs a browser tool that records video
+  - **Slack**: optional. review, qa and pr-watch search prior discussion before they suggest a follow-up ticket. pr-watch reads the thread and saves a draft reply
   - **Orca CLI**: pr-watch only. It uploads screenshots into a PR comment through the Orca browser
-  - **ffmpeg and Pillow**: qa-report only. They join the QA clips into the review recording
-  - **Notion or Anytype**: optional copies of exploration docs, QA reports, and tutorials. They are not canonical PRD providers
+  - **ffmpeg and Pillow**: qa only. They join the QA clips into the review recording
+  - **Notion or Anytype**: optional copies of exploration docs and tutorials. They are not canonical PRD providers
 
 Every mutating workflow preflights its required capability and current schema before external writes. Missing optional storage degrades to a chat/local artifact; missing required mutation capability returns a blocked status before destructive work.

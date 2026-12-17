@@ -6,6 +6,6 @@ allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Skill, ToolSearch, AskUserQu
 
 Use the **pr-watch** skill.
 
-For browser testing, qa-report delegates to the **vorbit:qa-runner** subagent. Do not run browser flows in the parent.
+For browser testing, use the **qa** skill.
 
 **Input:** $ARGUMENTS

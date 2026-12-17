@@ -175,7 +175,7 @@ def test_a_base_that_does_not_resolve_is_an_error(pr):
     assert json.loads(done.stdout) == {"error": "--base origin/missing is not a commit in this repository"}
 
 
-@pytest.mark.parametrize("skill", ["review", "qa-plan"])
+@pytest.mark.parametrize("skill", ["review", "qa"])
 def test_both_skills_call_the_script_by_a_path_that_exists(skill):
     canonical = ROOT / "skills" / skill / "SKILL.md"
     projected = [ROOT / agent / "skills/vorbit-shared/workflows" / f"{skill}.md" for agent in ("codex", "gemini")]

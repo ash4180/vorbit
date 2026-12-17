@@ -16,7 +16,7 @@ Read this before you write any text for other readers. That means the PR comment
 
 ## PR comment
 
-Write it to a file in the run evidence folder. Use the Bug numbers from pr-watch Step 4.
+Write it to a file in the QA run folder. Use the Bug numbers from pr-watch Step 4.
 
 Parts, in this order:
 
@@ -35,7 +35,7 @@ Each bug, in this order:
 4. One link per frame of this bug. "Watch it step by step:" for a looping frame, then "Press Play, then click a step card to stop on that step." "Compare:" for a compare frame. "See it:" for a still frame. A looping frame's link is `<canvas url>#play-<file name without .dc.html>`. A still frame's link is `<canvas url>#artboard-<file name without .dc.html>`. No pictures or GIFs when frame links exist.
 5. "My guess:" a short cause. Name the file only if you are sure. Then ask for the fix: "Could ...?"
 
-With no findings row (pr-watch Step 5, screenshot path), part 4 is two pictures instead. "Before:" with `{{image:1}}`, the problem on screen. "After:" with `{{image:2}}`, the same screen where it works. They match the order of `--images`. Use real screenshots from QA. Never fake one.
+With no findings row (pr-watch Step 5, screenshot path), part 4 is one picture instead. "See it:" with `{{image:<N>}}`, the bug's marked picture from the QA result. The red box on it shows the place of the bug. `<N>` counts in the order of `--images`. A bug with a `before` picture in the result gets a second line: "Before the change:" with its own `{{image:<N>}}`.
 
 Example:
 

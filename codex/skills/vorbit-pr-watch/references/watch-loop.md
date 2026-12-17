@@ -77,9 +77,9 @@ Does `new_comments` have entries on any event? Tell the user about them too. The
 
 1. If `history_rewritten` is true, the author force-pushed. Tell the user. Run `set-status <N> waiting_for_user "history rewritten"`. Ask before you update the worktree. On a yes, with a clean `git status`, run `git fetch` and `git reset --keep origin/<branch>`. Then run `tick` again.
 2. If `needs_pull` is true, run `git pull --ff-only`. Then run `tick` again to get `changed_files`. If the pull fails, tell the user once. Run `set-status <N> waiting_for_user "pull failed"`.
-3. Run Step 2 (review) on the new changes. Run Step 3 (QA) on two groups of flows. One group uses a changed file. The other did not pass last time. A flow whose files did not change keeps its earlier pass. Name that commit in the approval text.
+3. Run Step 2 (review) on the new changes. Run Step 3 (QA) with `--since <the commit you tested last>`. It tests the flows the new changes touch and the ones that did not pass last time. A flow whose files did not change keeps its earlier pass. Name that commit in the approval text.
 4. Run `mark <N> reviewed <commit you tested>`. Use the commit you tested, not a newer one.
-5. A problem: Step 4, then Step 5. No problem: Step 7. Say that the earlier recording is out of date. qa-report makes a new one.
+5. A problem: Step 4, then Step 5. No problem: Step 7. Say that the earlier recording is out of date. The new QA run makes a new one.
 6. If checks are `pending`, wait for the next wake-up before Step 7. If checks are `failing`, tell the user once. That is the author's build, not yours to fix.
 
 ## Order of writes
@@ -94,10 +94,9 @@ Do the work first. Mark it done second. A stop between the two is safe. The next
 
 A running subagent stops when the app restarts. Do not start over.
 
-1. Open the newest run evidence folder. Read `runner-session.json` and `flow-results.json` there.
-2. Keep flows that finished. Resume the same agent for the rest, as qa-report's flow-runner reference says.
-3. Check `created-data.json` for test data to delete.
-4. Then continue from the monitor file. `Reviewed SHA` tells you if the commit is done.
+1. Open the newest QA run folder of this PR. A folder with a `qa-result.json` is a finished run. Use it.
+2. No `qa-result.json`: the run stopped. Run Step 3 again. The `qa` skill finds the plan it wrote and keeps it. Tell it the stopped run folder: each check with a manifest there (`<command name>/<id>-manifest.json`) has its proof there.
+3. Then continue from the monitor file. `Reviewed SHA` tells you if the commit is done.
 
 ## After approval
 

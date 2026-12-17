@@ -2,7 +2,7 @@
 
 Read `execution-contract.md` in this directory first.
 
-Applies to every skill that reports findings, fails, or a verdict: `review`, `qa-report`, `pr-watch`.
+Applies to every skill that reports findings, fails, or a verdict: `review`, `qa`, `pr-watch`.
 
 ## Rule
 
@@ -13,7 +13,7 @@ A bug this branch did not cause never blocks. It becomes a follow-up, not a fail
 After Step 1, number every bug once. A bug works wrong: a wrong result, a crash, lost data, or a screen that shows the wrong thing. Other findings (dead code, over-design, a missing test) get no Bug number and are not counted.
 
 1. Bugs from this branch come first: Bug 1, Bug 2. Old bugs (tagged `pre-existing`) go on from there: "Bug 3, old". Never restart at 1 for old bugs.
-2. A bug keeps its number everywhere: chat, review report, QA report, PR comment and canvas frames.
+2. A bug keeps its number everywhere: chat, review report, QA result, PR text, PR comment and canvas frames.
 3. Give the count line before the bugs: "2 bugs: 1 from this branch, 1 old." Drop the part that is 0: "1 bug: 1 from this branch."
 
 ## Step 1: Tag every finding
@@ -37,7 +37,7 @@ Never re-tag a finding as pre-existing to make a verdict pass.
 ## Step 2: Keep it out of the verdict
 
 - Pre-existing findings never change the verdict, the status, or the merge-risk line.
-- `review`: they go in their own section named `Pre-existing (follow-up)`, after the branch findings. `qa-report`: one line with the count in the human part, and the table under For developers.
+- `review`: they go in their own section named `Pre-existing (follow-up)`, after the branch findings. `qa`: each one is a bug with origin `old` in the result. It is listed after the branch bugs and never blocks.
 - Each entry has three parts: what is wrong, where (file:line or QA flow ID), and the evidence it predates the branch (blame commit, base-branch file, or scheduled suite result).
 
 ## Step 3: Look for existing discussion
