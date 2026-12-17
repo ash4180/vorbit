@@ -19,9 +19,9 @@ Build each shared piece in the parent worktree before dispatch, with the normal 
 
 The script refuses a parent with uncommitted changes, so commit them first. Run it from the parent worktree (the script path is relative to this skill's folder):
 
-`python3 scripts/package_worktrees.py create --run-dir <run folder> --ticket <item> --copy .env.local --install "<repo install command>" <p1-name> <p2-name> ...`
+`python3 scripts/package_worktrees.py create --run-dir <run folder> --ticket <item> <p1-name> <p2-name> ...`
 
-It makes `<item>-<package>` on branch `wip/<item>-<package>` from the parent branch, shown under the parent worktree in Orca's sidebar. It copies each `--copy` file the package lacks, runs the install in every package at once, and writes `worktrees.json`. Take the install command from the repository's rules. Omit `--install` when the repo needs none. On exit 1, fix the reported problem and run the same command again; existing package worktrees are reused.
+It makes `<item>-<package>` on branch `wip/<item>-<package>` from the parent branch, shown under the parent worktree in Orca's sidebar. Orca adds the files its repo settings name (such as `.env.local`) and runs the repo's Orca setup in each package's Setup tab. The script waits for every setup, reads each real exit code in its tab, and writes `worktrees.json`. On exit 1, read the named Setup tab, fix the cause, and run the same command again; existing package worktrees are reused and passed setups are not repeated. A package that lacks a file the app needs means the repo's Orca settings miss it: tell the user.
 
 A new package worktree has no changes, so its HEAD is its saved starting state.
 

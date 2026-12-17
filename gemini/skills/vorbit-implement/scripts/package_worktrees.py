@@ -5,18 +5,17 @@ Run it inside the parent worktree. The parent's committed HEAD is the start of
 every package.
 
 Usage:
-  python3 package_worktrees.py create --run-dir <dir> --ticket <id>
-      [--copy <file>]... [--install "<command>"] <package>...
+  python3 package_worktrees.py create --run-dir <dir> --ticket <id> <package>...
   python3 package_worktrees.py sync --run-dir <dir>
 
 create makes one Orca child worktree per package, named <ticket>-<package> on
-branch wip/<ticket>-<package>, shown under the parent worktree in Orca. It
-copies each --copy file from the parent when the package lacks it. With
---install it skips Orca's setup hook and runs the command in every package at
-once, so two installs never share a folder; without it Orca's setup policy
-applies. A package whose worktree already exists is reused, so a re-run
-finishes a create that stopped halfway. It makes <run-dir>/<package>/ and
-writes <run-dir>/worktrees.json.
+branch wip/<ticket>-<package>, shown under the parent worktree in Orca. Orca
+adds the files its repo settings name and runs the repo's Orca setup in each
+package's Setup tab. When the repo has a setup command, create waits for every
+setup and reads its real exit code in that tab. A package whose worktree
+already exists is reused, and a setup that passed before is not waited on
+again, so a re-run finishes a create that stopped halfway. It makes
+<run-dir>/<package>/ and writes <run-dir>/worktrees.json.
 
 sync fast-forwards a package to the parent's HEAD only while its worker is
 still in Prepare (no <run-dir>/<package>/worker-session.json, or phase
@@ -33,14 +32,19 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 PACKAGE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+RUNNER_LINE = re.compile(r"^(?P<prompt>.*\S)\s+bash\s+\S*setup-runner\.sh\s*$")
+EXIT_LINE = re.compile(r"^vorbit-setup-exit:(?P<code>\d+)\s*$")
+EXIT_ECHO = 'echo "vorbit-setup-exit:$?"'
 STATE_FILE = "worktrees.json"
+SETUP_TIMEOUT_SECONDS = 30 * 60
+POLL_SECONDS = 3
 
 
 class RunError(Exception):
@@ -58,6 +62,21 @@ def git(cwd: Path, *args: str) -> str:
     if done.returncode != 0:
         raise RunError(f"git {' '.join(args)} failed in {cwd}: {done.stderr.strip()}")
     return done.stdout.strip()
+
+
+def orca(*args: str, cwd: Path | None = None) -> dict[str, Any]:
+    command = [os.environ.get("ORCA_CLI_COMMAND") or "orca", *args, "--json"]
+    try:
+        done = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+    except FileNotFoundError as error:
+        raise RunError(f"Orca CLI not found ({command[0]}); parallel packages need Orca") from error
+    try:
+        reply = json.loads(done.stdout)
+    except json.JSONDecodeError:
+        reply = {}
+    if done.returncode != 0 or not reply.get("ok"):
+        raise RunError(f"orca {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}")
+    return reply["result"]
 
 
 def has_changes(worktree: Path) -> bool:
@@ -83,23 +102,61 @@ def worktrees_by_branch(parent: Path) -> dict[str, Path]:
     return found
 
 
+def setup_command(parent: Path) -> str:
+    repo_id = orca("worktree", "show", "--worktree", f"path:{parent}")["worktree"]["repoId"]
+    repo = orca("repo", "show", "--repo", f"id:{repo_id}")["repo"]
+    return ((repo.get("hookSettings") or {}).get("scripts") or {}).get("setup") or ""
+
+
 def orca_create(parent: Path, name: str, branch: str, base: str, setup: str) -> Path:
-    command = [
-        os.environ.get("ORCA_CLI_COMMAND") or "orca", "worktree", "create",
-        "--name", name, "--branch", branch, "--base-branch", base,
-        "--parent-worktree", f"path:{parent}", "--setup", setup, "--json",
-    ]
-    try:
-        done = subprocess.run(command, cwd=parent, capture_output=True, text=True)
-    except FileNotFoundError as error:
-        raise RunError(f"Orca CLI not found ({command[0]}); parallel packages need Orca") from error
-    try:
-        reply = json.loads(done.stdout)
-    except json.JSONDecodeError:
-        reply = {}
-    if done.returncode != 0 or not reply.get("ok"):
-        raise RunError(f"orca worktree create {name} failed: {(done.stderr or done.stdout).strip()}")
-    return Path(reply["result"]["worktree"]["path"])
+    result = orca(
+        "worktree", "create", "--name", name, "--branch", branch, "--base-branch", base,
+        "--parent-worktree", f"path:{parent}", "--setup", setup, cwd=parent,
+    )
+    return Path(result["worktree"]["path"])
+
+
+def terminal_lines(handle: str, *window: str) -> list[str]:
+    return orca("terminal", "read", "--terminal", handle, *window)["terminal"]["tail"]
+
+
+def advance_setup(job: dict[str, Any]) -> bool:
+    """Move one package's setup check a step. True once its exit code is known."""
+    package = job["package"]
+    if job["terminal"] is None:
+        terminals = orca("terminal", "list", "--worktree", f"path:{package['worktree']}")["terminals"]
+        job["terminal"] = next((t["handle"] for t in terminals if t.get("title") == "Setup"), None)
+        if job["terminal"] is None:
+            return False
+    if job["prompt"] is None:
+        for line in terminal_lines(job["terminal"], "--cursor", "0", "--limit", "40"):
+            match = RUNNER_LINE.match(line)
+            if match:
+                job["prompt"] = match["prompt"].strip()
+                break
+        if job["prompt"] is None:
+            return False
+    tail = terminal_lines(job["terminal"], "--limit", "5")
+    for line in tail:
+        match = EXIT_LINE.match(line)
+        if match:
+            package["setup"] = {"exit": int(match["code"]), "terminal": job["terminal"]}
+            return True
+    if not job["sent"] and tail and tail[-1].strip() == job["prompt"]:
+        orca("terminal", "send", "--terminal", job["terminal"], "--text", EXIT_ECHO, "--enter")
+        job["sent"] = True
+    return False
+
+
+def wait_for_setups(packages: list[dict[str, Any]]) -> None:
+    jobs = [{"package": package, "terminal": None, "prompt": None, "sent": False} for package in packages]
+    deadline = time.monotonic() + SETUP_TIMEOUT_SECONDS
+    while jobs and time.monotonic() < deadline:
+        jobs = [job for job in jobs if not advance_setup(job)]
+        if jobs:
+            time.sleep(POLL_SECONDS)
+    for job in jobs:
+        job["package"]["setup"] = {"exit": None, "terminal": job["terminal"]}
 
 
 def load_state(run_dir: Path) -> dict[str, Any]:
@@ -114,21 +171,6 @@ def save_state(run_dir: Path, state: dict[str, Any]) -> None:
     os.replace(temporary, run_dir / STATE_FILE)
 
 
-def run_installs(packages: list[dict[str, Any]], command: str, run_dir: Path) -> None:
-    running = []
-    for package in packages:
-        log = run_dir / package["name"] / "install.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
-        handle = log.open("w")
-        process = subprocess.Popen(
-            command, shell=True, cwd=package["worktree"], stdout=handle, stderr=subprocess.STDOUT,
-        )
-        running.append((package, log, handle, process))
-    for package, log, handle, process in running:
-        package["install"] = {"exit": process.wait(), "log": str(log)}
-        handle.close()
-
-
 def create(args: argparse.Namespace) -> dict[str, Any]:
     parent = read_parent()
     root = Path(parent["worktree"])
@@ -141,6 +183,7 @@ def create(args: argparse.Namespace) -> dict[str, Any]:
     if len(set(names)) != len(names):
         raise RunError("package names must be unique")
 
+    setup = setup_command(root)
     run_dir = Path(args.run_dir).resolve()
     previous = {package["name"]: package for package in load_state(run_dir).get("packages", [])}
     existing = worktrees_by_branch(root)
@@ -152,34 +195,28 @@ def create(args: argparse.Namespace) -> dict[str, Any]:
         worktree = existing.get(branch)
         reused = worktree is not None
         if worktree is None:
-            setup = "skip" if args.install else "inherit"
-            worktree = orca_create(root, f"{label}-{name}", branch, parent["branch"], setup)
+            worktree = orca_create(root, f"{label}-{name}", branch, parent["branch"], "run" if setup else "skip")
         head = git(worktree, "rev-parse", "HEAD")
         if not reused and head != parent["head"]:
             problems.append(f"{name} starts at {head}, not the parent HEAD {parent['head']}")
-        copied = []
-        for relative in args.copy:
-            source, target = root / relative, worktree / relative
-            if source.is_file() and not target.exists():
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, target)
-                copied.append(relative)
         (run_dir / name).mkdir(parents=True, exist_ok=True)
         earlier = previous.get(name, {})
-        install = earlier.get("install") if earlier.get("worktree") == str(worktree) else None
         packages.append({
-            "name": name, "worktree": str(worktree), "branch": branch, "head": head,
-            "reused": reused, "copied": copied, "install": install,
+            "name": name, "worktree": str(worktree), "branch": branch, "head": head, "reused": reused,
+            "setup": earlier.get("setup") if earlier.get("worktree") == str(worktree) else None,
         })
 
-    if args.install:
-        pending = [package for package in packages if (package["install"] or {}).get("exit") != 0]
-        run_installs(pending, args.install, run_dir)
+    if setup:
+        pending = [package for package in packages if (package["setup"] or {}).get("exit") != 0]
+        wait_for_setups(pending)
         for package in pending:
-            if package["install"]["exit"] != 0:
-                problems.append(f"{package['name']} install failed; see {package['install']['log']}")
+            code, terminal = package["setup"]["exit"], package["setup"]["terminal"]
+            if code is None:
+                problems.append(f"{package['name']} setup did not finish in time; read its Orca Setup tab {terminal}")
+            elif code != 0:
+                problems.append(f"{package['name']} setup failed with exit {code}; read its Orca Setup tab {terminal}")
 
-    save_state(run_dir, {"ticket": args.ticket, "parent": parent, "packages": packages})
+    save_state(run_dir, {"ticket": args.ticket, "parent": parent, "setup": setup, "packages": packages})
     return {"status": "failed" if problems else "ok", "parent": parent, "packages": packages, "problems": problems}
 
 
@@ -230,8 +267,6 @@ def main(argv: list[str] | None = None) -> int:
     make = commands.add_parser("create")
     make.add_argument("--run-dir", required=True)
     make.add_argument("--ticket", required=True)
-    make.add_argument("--copy", action="append", default=[])
-    make.add_argument("--install")
     make.add_argument("packages", nargs="+")
     update = commands.add_parser("sync")
     update.add_argument("--run-dir", required=True)
