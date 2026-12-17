@@ -9,7 +9,7 @@ Parallel mode needs Orca (the `orca` CLI with Orca running). Without it, stop, t
 1. List every file the item changes. Each file belongs to exactly one package. Typical packages: shared primitives, groups of screens, lint and docs.
 2. A package never edits another package's files. A new piece two or more packages need is a shared piece (step 2).
 3. Name packages `p1-<word>`, `p2-<word>`: lowercase, digits, dashes.
-4. Show the user the package table (package, files, acceptance criteria it owns) and start at once. It is information, not a question.
+4. Show the user the package table (package, files, acceptance criteria and board frames it owns) and start at once. It is information, not a question.
 
 ## 2. Build shared pieces first
 
@@ -32,6 +32,7 @@ A new package worktree has no changes, so its HEAD is its saved starting state.
 - `ticket-description.md`: the requirement baseline and its update time.
 - `common.md`: rules every package shares: decided design, repository rules, commands, ports, out of scope, and the package rules from step 8. Only the manager writes it.
 - `worktrees.json`: written by the script.
+- `boards-needed.md`: the not-drawn screen items of every package, written as `task-worker.md` says. Only the manager writes it.
 - `<package>/worker-task.md`: the task-worker handoff with this package's worktree, its quoted acceptance criteria, its exact file list as write scope, design references, must-checks, its own dev-tool port, and the path to `common.md`.
 - `<package>/worker-ready.json`, `worker-session.json`, `worker-result.json`, `parent-review.md`: as in `task-worker.md`. Each package writes only its own folder.
 
@@ -42,7 +43,7 @@ Send every package's Prepare in one message, in the background, one implement wo
 ## 6. Answer each package when it is ready
 
 1. Do not wait for all packages. Validate each readiness result when it arrives.
-2. Answer its questions from the requirements and decided design; its stated default stands otherwise. A product decision goes to the user while other packages continue.
+2. Answer its code questions from the requirements and drawn design; its stated default stands otherwise. A package with not-drawn screen items waits for boards per `task-worker.md` while the other packages continue.
 3. Append each answer that matters to another package to `common.md` under `## Update after Prepare` before that package's Execute.
 4. Hand a finding outside a package's files to the package that owns the file, or take it as the manager for a shared piece.
 5. Resume the worker for Execute per `task-worker.md`, and tell it to re-read `common.md` first.

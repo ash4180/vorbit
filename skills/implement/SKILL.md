@@ -106,6 +106,7 @@ If issue involves UI components:
 - Check for ui-patterns reference in issue
 - If UI work detected, use ui-patterns skill for constraints
 - Preserve the repository's existing styling and primitive stack; apply Tailwind or `motion/react` only when already present or explicitly approved
+- Find the board: the design canvas, Figma file, or concept frames the task names. When the task changes a screen and has no board, ask the user whether to draw boards first
 
 ## Step 4: Learn Codebase Style
 
@@ -121,6 +122,15 @@ Before writing code, study similar features and call sites: import style, naming
 4. In scope: use the shared component in this task. Out of scope: leave it unchanged. The parent reports it, and the user decides whether to fix it.
 
 Record an empty list when nothing is found. Never skip the check for UI work.
+
+**UI work: screen check.** The board and the ticket are the only source for what users see. Your own judgment does not decide a screen. Before the first UI edit:
+
+1. List every visible thing the task adds, changes, removes, or hides: words, columns, buttons, filters, dialogs, badges, and the empty, loading, error, and no-permission states. When the task moves or rebuilds a screen, list every part of today's screen too.
+2. List today's behavior on each part of a screen the task touches: what shows, when it hides, who may use it, and how each state looks.
+3. For each item, name the board frame that shows it. An item with no frame is not drawn. A ticket line that disagrees with its frame is not drawn. Today's behavior with no frame is not drawn, so the user sees it on the board and can plan enhancements.
+4. Never build a not-drawn item and never decide it yourself. Record how it works today and what the ticket says.
+
+"Design ready" in a handover covers only the drawn frames. Code-only choices (paths, types, data access) need no board.
 
 ## Step 4.5: i18n/Localization Rules
 
@@ -178,6 +188,7 @@ Do not create a generic `memory.md`. Record durable decisions only in an existin
 - Files changed
 - Tests added/updated
 - Page check: the out-of-scope items left unchanged (file and line, what it is, the shared component). Ask whether to fix them.
+- Screen check: the not-drawn items and the `boards-needed.md` path, when any remain.
 - Worker ID, requested model and verified model when available, parent review result, and evidence folder
 - Next: `/vorbit:implement:qa-plan` to build or refresh the test plan (run by a person or the agent)
 
