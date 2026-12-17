@@ -612,6 +612,7 @@ PAGE = (
     "button{background:#333344;color:#fafafa;border:0;border-radius:8px;padding:8px 16px}"
     "</style></head><body><h1>Members</h1><a href='/docs'>Docs</a><button id='add'>Add member</button>"
     "<table><tbody><tr><td>Ann</td><td>Admin</td></tr><tr><td>Bo</td><td>Member</td></tr></tbody></table>"
+    '<input type="password" value="private-test-value"><input type="text" value="public-name">'
     f"<p>{'A product may show a long line of words to its users. ' * 8}</p></body></html>"
 )
 
@@ -635,6 +636,9 @@ def test_copied_screen_passes_the_check(tmp_path: Path):
     result = _copy(tmp_path, "--focus", "#add", "--tile", "table|The table|Two rows today")
     assert result.returncode == 0, result.stderr
     copied_frame = (tmp_path / "01-members.dc.html").read_text()
+    assert "private-test-value" not in copied_frame
+    assert 'value="••••••"' in copied_frame
+    assert 'value="public-name"' in copied_frame
     assert check_frames.check_frame(copied_frame) == []
     assert "Add member" in copied_frame and "rgb(51, 51, 68)" in copied_frame
     assert 'src="assets/01-members-tile-1.png"' in copied_frame
