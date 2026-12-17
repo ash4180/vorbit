@@ -340,3 +340,7 @@ def test_the_skills_call_the_script_by_a_path_that_exists(skill):
         assert paths, f"{document} does not call not_tested.py"
         for path in paths:
             assert (document.parent / path).resolve().is_file(), (document, path)
+        if skill == "qa":
+            result_step = document.read_text().split("## Step 6: Result")[1]
+            assert re.search(r"not_tested\.py block --plan [^\n]+ --pr-body ", result_step), document
+            assert "## Not tested yet" in result_step

@@ -10,6 +10,9 @@ model has to.
 Everything lives in ~/.vorbit/qa/<repo>/, outside every worktree. It never goes
 to GitHub. Run the script inside the repository.
 
+  home
+      Prints the project's private folder without creating a run.
+
   start [--pr <number>] [--mode pr|release]
       Makes a new run folder, ~/.vorbit/qa/<repo>/runs/<pr-N or branch>/<time>/,
       and prints JSON with "home" and "run".
@@ -66,6 +69,7 @@ git tree of the files as they were, committed or not) and uncommitted.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -76,6 +80,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 EXIT_ERROR, EXIT_BAD_DRAFT, EXIT_NO_RUN = 1, 2, 3
 SCHEMA_VERSION = 1
@@ -133,17 +138,28 @@ def tree_of_files(worktree: str) -> str:
         return git("-C", worktree, "write-tree", env=env)
 
 
-def repo_name() -> str:
-    """The same name in every clone and worktree of a repository."""
-    remote = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
-    name = remote.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1] if remote else ""
-    if not name:
-        name = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent.name
-    return re.sub(r"\.git$", "", name).lower()
-
-
 def qa_home() -> Path:
-    return Path.home() / ".vorbit" / "qa" / repo_name()
+    """Share by remote host and path, or by common Git directory for local projects."""
+    root = Path.home() / ".vorbit" / "qa"
+    remote = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    if "://" not in remote:
+        remote = re.sub(r"^([^/:]+):", r"ssh://\1/", remote)
+    url = urlsplit(remote)
+    if not url.hostname or url.scheme == "file":
+        common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+        key = hashlib.sha256(common.encode()).hexdigest()[:20]
+        return root / "local" / key / Path(common).parent.name
+
+    host = url.hostname if url.port is None else f"{url.hostname}:{url.port}"
+    parts = url.path.strip("/").lower().removesuffix(".git").split("/")
+    if any(part in ("", ".", "..") for part in (host, *parts)):
+        raise Problem("invalid repository path in origin")
+    return root.joinpath(host, *parts)
+
+
+def home(args: argparse.Namespace) -> int:
+    print(json.dumps({"home": str(qa_home())}))
+    return 0
 
 
 def now() -> datetime:
@@ -164,19 +180,20 @@ def start(args: argparse.Namespace) -> int:
     branch = git("branch", "--show-current")
     target = f"pr-{args.pr}" if args.pr else re.sub(r"[^A-Za-z0-9._-]+", "-", branch or "detached")
     stamp = now().strftime("%Y-%m-%d-%H%M%S")
-    parent = qa_home() / "runs" / target
+    folder = qa_home()
+    parent = folder / "runs" / target
     run, suffix = parent / stamp, 1
     while run.exists():
         suffix += 1
         run = parent / f"{stamp}-{suffix}"
     run.mkdir(parents=True)
     identity = {
-        "schema_version": SCHEMA_VERSION, "repo": repo_name(), "pr": args.pr, "branch": branch,
+        "schema_version": SCHEMA_VERSION, "repo": folder.name, "pr": args.pr, "branch": branch,
         "commit": git("rev-parse", "HEAD"), "mode": args.mode,
         "started_at": now().isoformat(timespec="seconds"), "worktree": git("rev-parse", "--show-toplevel"),
     }
     write_json(run / "run.json", identity)
-    print(json.dumps({"home": str(qa_home()), "run": str(run), **identity}, indent=2))
+    print(json.dumps({"home": str(folder), "run": str(run), **identity}, indent=2))
     return 0
 
 
@@ -493,6 +510,7 @@ def latest(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("home").set_defaults(handler=home)
     starter = commands.add_parser("start")
     starter.add_argument("--pr", type=int)
     starter.add_argument("--mode", choices=("pr", "release"), default="pr")

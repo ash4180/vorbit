@@ -8,10 +8,14 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
+from contextlib import suppress
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 QUEUE = ROOT / "skills/qa/scripts/qa_queue.py"
@@ -107,6 +111,32 @@ def test_done_gives_the_place_back_at_once(temp_home, tmp_path):
     finish(other)
 
     assert times(tmp_path / "other")[0] - times(tmp_path / "first")[1] < 5
+
+
+@pytest.mark.parametrize("cancel", [signal.SIGTERM, signal.SIGINT])
+def test_cancel_stops_even_a_worker_that_ignores_termination(temp_home, cancel):
+    worker = (
+        "import os, signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+        "print(os.getpid(), flush=True); time.sleep(20)"
+    )
+    command = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {worker!r}])"
+    first = queue(temp_home, "run", "--key", "app#1", "--", sys.executable, "-c", command)
+    pid = int(first.stdout.readline())
+    probe = f"import os; os.kill({pid}, 0)"
+    second = queue(temp_home, "run", "--key", "app#1", "--poll-seconds", 0.05, "--", sys.executable, "-c", probe)
+    try:
+        first.send_signal(cancel)
+        assert first.wait(timeout=10) == 128 + cancel
+        with pytest.raises(ProcessLookupError):
+            os.kill(pid, 0)
+        _, err = second.communicate(timeout=5)
+        assert second.returncode == 1 and "ProcessLookupError" in err, "the next command saw the old worker"
+    finally:
+        with suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        first.communicate(timeout=5)
+        second.terminate()
+        second.communicate(timeout=5)
 
 
 def test_a_run_that_died_does_not_block_the_queue(temp_home, tmp_path):

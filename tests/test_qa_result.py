@@ -102,13 +102,40 @@ def test_a_run_folder_is_private_and_the_same_for_every_clone(repo, temp_home):
 
     assert code == 0
     assert started["repo"] == "client", "the name comes from the remote, not from the folder"
-    assert Path(started["run"]).parent == temp_home / ".vorbit" / "qa" / "client" / "runs" / "pr-12"
+    home = temp_home / ".vorbit" / "qa" / "github.com-ash" / "vibraniumlabs" / "client"
+    assert Path(started["run"]).parent == home / "runs" / "pr-12"
+    assert call(repo, temp_home, "home")[1]["home"] == str(home)
     assert not str(started["run"]).startswith(str(repo)), "QA files never live in the repository"
     assert (Path(started["run"]) / "run.json").is_file()
 
     again = call(repo, temp_home, "start", "--pr", 12)[1]
     assert again["run"] != started["run"], "an earlier run is never overwritten"
     assert Path(call(repo, temp_home, "start")[1]["run"]).parent.name == "feature", "without a PR the branch names the folder"
+
+
+def test_same_named_projects_cannot_read_each_others_runs(repo, temp_home, run):
+    assert write(repo, temp_home, run, [check()])[0] == 0
+    for remote in ("https://github.com-ash/other/client.git", "git@other.test:VibraniumLabs/Client.git"):
+        subprocess.run(["git", "remote", "set-url", "origin", remote], cwd=repo, check=True)
+        assert call(repo, temp_home, "latest", "--pr", 12)[0] == 3
+        assert call(repo, temp_home, "latest")[0] == 3
+
+    remote = "https://user:dummy@github.com-ash/vibraniumlabs/client"
+    subprocess.run(["git", "remote", "set-url", "origin", remote], cwd=repo, check=True)
+    assert call(repo, temp_home, "latest")[1]["run"] == str(run)
+
+
+def test_local_worktrees_share_settings_only_with_their_own_repo(repo, temp_home, tmp_path):
+    subprocess.run(["git", "remote", "remove", "origin"], cwd=repo, check=True)
+    other = tmp_path / "other" / repo.name
+    subprocess.run(["git", "init", "-q", other], check=True)
+    linked = tmp_path / "linked"
+    subprocess.run(["git", "worktree", "add", "--detach", linked], cwd=repo, check=True)
+
+    folder = call(repo, temp_home, "home")[1]["home"]
+    assert call(linked, temp_home, "home")[1]["home"] == folder
+    assert call(other, temp_home, "home")[1]["home"] != folder
+    assert not Path(folder).exists(), "looking up settings must not start a run"
 
 
 def test_a_clean_run_is_ready_and_leaves_the_three_files(repo, temp_home, run):

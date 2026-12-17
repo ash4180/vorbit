@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -418,6 +419,36 @@ def test_a_bad_manifest_makes_no_video(tmp_path):
     assert done.returncode == review_recording.EXIT_MANIFEST
     assert "A pass needs a recording" in done.stderr
     assert not out.exists()
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed")
+def test_qa_shot_does_not_save_the_password(tmp_path):
+    cli = subprocess.run(
+        ["node", "-p", "require.resolve('@playwright/test/cli')"], cwd=ROOT, capture_output=True, text=True,
+    )
+    if cli.returncode:
+        pytest.skip("@playwright/test is needed")
+    env = {**os.environ, "NODE_PATH": str(Path(cli.stdout.strip()).parents[2])}
+    shutil.copy(ROOT / "skills/qa/examples/qa-shot.ts", tmp_path)
+    (tmp_path / "password.spec.ts").write_text("""
+import { test, expect } from '@playwright/test';
+import { qaShot } from './qa-shot';
+
+test('the password remains usable after a screenshot', async ({ page }) => {
+  await page.setContent('<label for="pw">Password</label><input id="pw" type="password">');
+  const password = page.getByLabel('Password');
+  await password.fill('qa-test-secret');
+  process.env.QA_OUT_DIR = process.cwd();
+  await qaShot(page, 'login');
+  await expect(password).toHaveValue('qa-test-secret');
+});
+""")
+    subprocess.run(["node", cli.stdout.strip(), "test", "--reporter=list"], cwd=tmp_path, env=env, check=True, timeout=60)
+    boxes = (tmp_path / "login.boxes.json").read_text()
+    assert "qa-test-secret" not in boxes
+    assert any(part["tag"] == "input" for part in json.loads(boxes)["parts"])
+    assert "Password" in boxes
+    assert (tmp_path / "login.png").stat().st_size > 0
 
 
 # --- mark_bugs.py -----------------------------------------------------------------------------------

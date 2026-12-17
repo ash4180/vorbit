@@ -4,7 +4,7 @@ Read in Step 6. It is also the file spec for any tool that reads a QA run, such 
 
 ## What a finished run leaves
 
-All in the run folder, `~/.vorbit/qa/<repo>/runs/<pr-N or branch>/<YYYY-MM-DD-HHMMSS>/`. `<repo>` is the repository's name from its remote, in small letters. None of it goes to GitHub.
+All in the run folder, `~/.vorbit/qa/<repo>/runs/<pr-N or branch>/<YYYY-MM-DD-HHMMSS>/`. Use the `home` printed by `qa_result.py home`. It includes the remote host and full project path, for example `github.com/team/client`. Local projects use their shared Git directory to identify the project. The JSON field `repo` remains the short name. None of these files go to GitHub.
 
 | File | What it is |
 |---|---|

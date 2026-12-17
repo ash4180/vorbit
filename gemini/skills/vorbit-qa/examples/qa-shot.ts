@@ -25,7 +25,7 @@ export async function qaShot(page: Page, name: string): Promise<void> {
         if (box.width < 1 || box.height < 1 || style.visibility === 'hidden' || style.opacity === '0') continue;
         const words =
           element.getAttribute('aria-label') || element.getAttribute('placeholder') ||
-          element.getAttribute('alt') || element.innerText || (element as HTMLInputElement).value || '';
+          element.getAttribute('alt') || element.innerText || '';
         parts.push({
           n: parts.length,
           tag: element.tagName.toLowerCase(),

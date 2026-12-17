@@ -31,9 +31,9 @@ This skill holds only what you cannot know: where things live, what the user wan
 ## Where things live
 
 1. The plan: `qa-plan.md` in the branch spec folder. `prepare-pr` and the next run read it.
-2. Everything else is private: `~/.vorbit/qa/<repo>/`. Run `python3 ../references/scripts/qa_result.py start [--pr <N>]` (the path is relative to this file; add `--mode release` for a release plan). It makes this run's folder and prints it. Recordings, screenshots, Playwright reports and the result file go there.
+2. Before planning, run `python3 ../references/scripts/qa_result.py home` inside the project (script paths are from this skill's installed directory). Use its `home` for all settings and evidence. Throughout this skill, `<repo>` means the full part after `~/.vorbit/qa/`, including the host and owner. In Step 2 run `python3 ../references/scripts/qa_result.py start [--pr <N>]` (add `--mode release` for a release plan). It makes this run's folder and prints it. Recordings, screenshots, Playwright reports and the result file go there.
 3. Nothing of a QA run goes into the repository or to GitHub, except the pull request text of Step 6.
-4. The same folder may hold this repository's QA settings. Read the ones that exist: `setup` (the account setup script), `golden-pages.md`, `core-flows.md`, `notes.md` (facts from earlier runs; an older copy may be at `~/.vorbit/qa-notes/`).
+4. Read this project's settings only from `home`: `setup` (the account setup script), `golden-pages.md`, `core-flows.md`, `notes.md`. Leave older folders named only after the project alone. Another owner may have a project with that name.
 
 ## Step 1: Plan
 
@@ -96,7 +96,9 @@ Every check without `Needs human` runs as one Playwright test. Read `references/
 3. Make the review recording when a check has a clip: `python3 scripts/review_recording.py <run folder>/review-manifest.json --out <run folder>/review.mp4`. Exit 4 means `ffmpeg` or Pillow is missing: say which, and go on.
 4. Put the result where it belongs:
    - The user's own branch with no PR yet: nothing to post. `prepare-pr` reads the result.
-   - The user's own PR: show the new `## QA` text, and ask before you replace that section in the PR.
+   - The user's own open PR, attended only: save the current PR body in the run folder. Run `python3 ../references/scripts/not_tested.py block --plan <qa-plan.md> --pr-body <saved body>` with the updated plan. This keeps earlier item numbers and removes checks that passed. On error, report it and leave the PR unchanged.
+     1. Preview both `## QA` and `## Not tested yet`. Use `pr-text.md` for QA and the command's exact output, including both markers, for the list. Keep the block even when all checks passed.
+     2. Ask once before updating both in one edit. Replace only the QA section and the marked block. Add missing sections or markers without removing other text. If the PR body or head changed since the preview, stop and refresh the preview against the current PR. Never label an untested head as tested.
    - A teammate's PR: post nothing. `pr-watch` writes the comment from the result file.
    - Unattended: post nothing. The caller reads the result file.
 5. Add to `notes.md` only facts that would have saved time in this run: a sign-in step, a slow page, a label, the site that runs the base. Never rules of taste.

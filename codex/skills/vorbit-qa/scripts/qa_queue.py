@@ -152,6 +152,20 @@ def wait_for_place(ticket: dict[str, Any], poll_seconds: float, max_wait_seconds
         time.sleep(poll_seconds)
 
 
+def stop_group(child: subprocess.Popen) -> None:
+    """A package manager may exit before its test workers."""
+    for signum in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(child.pid, signum)
+        except ProcessLookupError:
+            break
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline and alive(-child.pid):
+            child.poll()
+            time.sleep(0.05)
+    child.wait()
+
+
 def run(args: argparse.Namespace) -> int:
     if not args.command:
         print("qa_queue: give the command after --", file=sys.stderr)
@@ -160,24 +174,35 @@ def run(args: argparse.Namespace) -> int:
     with locked_state() as state:
         state["tickets"].append(ticket)
 
-    def stop(signum: int, frame: Any) -> None:
-        raise SystemExit(128 + signum)
-
-    signal.signal(signal.SIGTERM, stop)
     child = None
     started = False
+    cancelled = 0
+
+    def stop(signum: int, frame: Any) -> None:
+        nonlocal cancelled
+        cancelled = 128 + signum
+        # Let Popen return the group ID before starting cleanup.
+        if not started or child is not None:
+            raise SystemExit(cancelled)
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     try:
         started = wait_for_place(ticket, args.poll_seconds, args.max_wait_minutes * 60)
         if not started:
             return EXIT_WAITED_TOO_LONG
-        child = subprocess.Popen(args.command, preexec_fn=lambda: os.nice(NICE_STEP))
+        child = subprocess.Popen(args.command, start_new_session=True, preexec_fn=lambda: os.nice(NICE_STEP))
+        if cancelled:
+            return cancelled
         return child.wait()
     finally:
-        if child is not None and child.poll() is None:
-            child.terminate()
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        if child is not None and (cancelled or child.poll() is None):
+            stop_group(child)
         with locked_state() as state:
             state["tickets"] = [t for t in state["tickets"] if t["id"] != ticket["id"]]
-            if started:
+            if started and not cancelled:
                 state["holds"][args.key] = time.time() + args.grace_seconds
 
 
