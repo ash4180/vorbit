@@ -640,7 +640,19 @@ def test_copied_screen_passes_the_check(tmp_path: Path):
     assert 'src="assets/01-members-tile-1.png"' in copied_frame
     assert (tmp_path / "assets" / "01-members-tile-1.png").exists()
     assert (tmp_path / "01-members.real.png").exists()
-    assert json.loads(result.stdout)["notes"] == []
+    report = json.loads(result.stdout)
+    assert report["notes"] == []
+    placed, page = report["window"], report["size"]
+    assert placed["x"] <= 0 and placed["x"] + page["width"] * placed["scale"] >= 800 - 0.01, "the page must cover the drawing"
+    assert placed["y"] <= 0 and placed["y"] + page["height"] * placed["scale"] >= 600 - 0.01, "the page must cover the drawing"
+
+
+def test_whole_page_fills_the_drawing(tmp_path: Path):
+    result = _copy(tmp_path)
+    assert result.returncode == 0, result.stderr
+    placed = json.loads(result.stdout)["window"]
+    assert (placed["x"], placed["y"]) == (0, 0)
+    assert json.loads(result.stdout)["size"] == {"width": 1440, "height": 1080}
 
 
 def test_copy_refuses_a_focus_that_is_not_on_the_page(tmp_path: Path):
