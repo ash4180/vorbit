@@ -49,8 +49,7 @@ Run them in this order, or pick the one you need.
 
 | Command | What it does |
 |---|---|
-| `/vorbit:implement:qa-plan` | Writes a test plan that a person or the agent can run. |
-| `/vorbit:implement:qa-report` | Runs each flow, records it, and writes a short report. |
+| `/vorbit:implement:qa` | Plans the browser checks, runs and records each one, and writes the result for the pull request. |
 | `/vorbit:implement:prepare-pr` | Runs the checks locally, pushes, and opens the pull request. |
 | `/vorbit:implement:tutorial` | Writes the how-to for the people who use the feature. |
 
@@ -69,8 +68,8 @@ In Codex or Gemini, call the matching `$vorbit-*` skill. Or describe what you wa
 ## How it works
 
 1. Each skill writes its files into a `.vorbit/` folder in your repo.
-2. It holds the PRD, the plan, the QA plan and the reports.
-3. Git ignores the folder, so these files stay on your computer.
+2. It holds the PRD, the plan and the QA plan.
+3. Git ignores the folder, so these files stay on your computer. QA recordings and results stay in `~/.vorbit/qa/`, outside the repo.
 4. The next skill in the chain reads them.
 
 Details: [docs/spec-files.md](docs/spec-files.md).
