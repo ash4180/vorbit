@@ -76,7 +76,7 @@ def test_agent_skill_sets_and_descriptions_stay_in_sync():
     gemini = _skill_directories(GEMINI_SKILLS)
 
     assert [path.name for path in codex] == [path.name for path in gemini]
-    assert len(codex) == 21
+    assert len(codex) == 20
 
     for codex_dir, gemini_dir in zip(codex, gemini):
         codex_meta = _frontmatter(codex_dir / "SKILL.md")
@@ -343,14 +343,14 @@ def test_projected_workflows_have_no_legacy_agent_or_handoff_syntax(root: Path):
 
 def test_canonical_skills_load_the_execution_contract():
     skill_dirs = _skill_directories(CANONICAL_SKILLS)
-    assert len(skill_dirs) == 21
+    assert len(skill_dirs) == 20
     contract = CANONICAL_SKILLS / "_shared" / "execution-contract.md"
     assert contract.is_file()
     for skill_dir in skill_dirs:
         assert "../_shared/execution-contract.md" in (skill_dir / "SKILL.md").read_text()
 
 
-@pytest.mark.parametrize("agent_name,command_name", [("qa-runner", "qa-report"), ("implement-worker", "implement")])
+@pytest.mark.parametrize("agent_name,command_name", [("implement-worker", "implement")])
 def test_claude_worker_can_be_dispatched_and_resumed_in_the_same_worktree(agent_name, command_name):
     agent = REPO_ROOT / "agents" / f"{agent_name}.md"
     metadata = _frontmatter(agent)
@@ -503,17 +503,28 @@ def test_loop_workflows_define_inactive_human_input_state():
 
 
 def test_nothing_points_to_a_removed_skill():
-    """Removed skills: cleanup-mocks (with its mock registry) and
-    react-best-practices. A leftover pointer would send the agent to a skill
-    or file that no longer exists."""
+    """Removed skills: cleanup-mocks (with its mock registry),
+    react-best-practices, and qa-plan and qa-report (one qa skill replaced
+    them; the plan file is still named qa-plan.md). A leftover pointer would
+    send the agent to a skill or file that no longer exists."""
     removed = (
         "cleanup-mocks",
         "mock-registry",
         "mock registry",
         "registered mock",
         "react-best-practices",
+        "`qa-plan`",
+        "`qa-report`",
+        "qa-plan skill",
+        "qa-report skill",
+        "qa-report workflow",
+        "implement:qa-plan",
+        "implement:qa-report",
+        "vorbit-qa-plan",
+        "vorbit-qa-report",
+        "qa-report-hubs",
     )
-    roots = [CANONICAL_SKILLS, CODEX_SKILLS, GEMINI_SKILLS, REPO_ROOT / "commands", REPO_ROOT / "ClaudeApp"]
+    roots = [CANONICAL_SKILLS, CODEX_SKILLS, GEMINI_SKILLS, REPO_ROOT / "commands", REPO_ROOT / "ClaudeApp", REPO_ROOT / "agents", REPO_ROOT / "docs"]
     files = [path for root in roots for path in root.rglob("*.md")] + [REPO_ROOT / "README.md"]
     leftovers = [
         f"{path.relative_to(REPO_ROOT)}: {word}"

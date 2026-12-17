@@ -1,0 +1,7 @@
+interface:
+  display_name: "Vorbit QA"
+  short_description: "Plan, run and record browser QA for a branch or PR"
+  default_prompt: "Use $vorbit-qa to test the current branch in a browser and write the result."
+
+policy:
+  allow_implicit_invocation: true
