@@ -6,6 +6,6 @@ allowed-tools: Read, Write, Edit, Bash, Grep, Glob, AskUserQuestion, Agent, Send
 
 Use the **implement** skill.
 
-Delegate each selected task to **vorbit:implement-worker** using the skill's prepare/resume handoff. The parent owns review, task status, and loop progress. One worker writes at a time.
+Delegate each selected task to **vorbit:implement-worker** using the skill's prepare/resume handoff. The parent owns review, task status, and loop progress. One worker writes per worktree. A large item may run as parallel packages, each in its own Orca worktree.
 
 **Input:** $ARGUMENTS

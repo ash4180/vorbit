@@ -1,6 +1,6 @@
 # Delegate one implementation task
 
-The parent resolves scope and dependencies, handles tracking, reviews the diff, and decides completion. One worker searches existing code, implements one selected task, and tests it. Use a fresh worker for each new task, and resume the same worker for corrections to that task. Only one writer operates in a worktree at a time.
+The parent resolves scope and dependencies, handles tracking, reviews the diff, and decides completion. One worker searches existing code, implements one selected task, and tests it. Use a fresh worker for each new task, and resume the same worker for corrections to that task. Only one writer operates in a worktree at a time. Parallel mode (`parallel-packages.md`) gives each package its own worktree and worker.
 
 ## Native dispatch
 
@@ -12,7 +12,7 @@ Inspect the live tool schema. Select the model through a supported tool paramete
 | Codex with per-agent model selection | `spawn_agent` with `model: "gpt-6-luna"`, `fork_turns: "none"`, a unique task name, and the handoff path. | `followup_task` using the returned ID, or an equivalent that wakes a finished worker. |
 | Other hosts | Require native delegation with explicit selection of the requested model and continuation. | Inspect the installed interface; do not invent parameters. |
 
-Use the parent's exact worktree after branch setup. Do not request worktree isolation or a full-history fork that overrides the requested model. Supply all context explicitly. Never spawn a shell CLI as a fallback. If the named Claude worker is missing, reload the plugin or restart; for a source install, `bash dev-setup.sh` installs new components. Do not claim a launch before the native tool returns a handle.
+Use the worktree that `worker-task.md` names: the parent's worktree after branch setup, or the package's worktree in parallel mode. Do not request worktree isolation or a full-history fork that overrides the requested model. Supply all context explicitly. Never spawn a shell CLI as a fallback. If the named Claude worker is missing, reload the plugin or restart; for a source install, `bash dev-setup.sh` installs new components. Do not claim a launch before the native tool returns a handle.
 
 Missing dispatch/model selection is `blocked_missing_capability` (or `blocked_missing_runtime` when the required runtime is absent). Leave the task unfinished. In a loop, preserve progress and stop active iteration with `status: failed`, `active: false`, and the capability reason; do not spend iterations retrying an unavailable tool. An explicit user override to another model or parent execution may proceed, recorded as an override. A known runtime model substitution requires that decision too.
 

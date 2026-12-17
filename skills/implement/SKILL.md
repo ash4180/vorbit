@@ -13,7 +13,7 @@ Read `../_shared/glossary.md`: use the project's `CONTEXT.md` glossary terms whe
 
 > **Requirement sources**: Branch spec tasks come from `.vorbit/epic.md` in the current worktree — read `../_shared/spec-files.md` for path resolution, the `Branch:` line check, and status fields. Linear issues remain fully supported: use the connected Linear tools shipped with Vorbit and verify the available operation and parameter schema before calling; never guess a verb or field name.
 
-**Model roles:** prefer Claude Fable or Codex Astra for planning and parent review. Delegate implementation to one fresh native Sonnet or Luna (`gpt-6-luna`) worker per selected task using `references/task-worker.md`. The parent alone resolves requirements, updates task/issue status, reviews evidence, and advances loop state. A skill cannot switch the parent's model; record an explicit caller override. Missing native delegation or model selection is a reported blocker, never a silent fallback to the parent or a CLI worker. Quick mode keeps this handoff.
+**Model roles:** prefer Claude Fable or Codex Astra for planning and parent review. Delegate implementation to one fresh native Sonnet or Luna (`gpt-6-luna`) worker per selected task, or per package in parallel mode, using `references/task-worker.md`. The parent alone resolves requirements, updates task/issue status, reviews evidence, and advances loop state. A skill cannot switch the parent's model; record an explicit caller override. Missing native delegation or model selection is a reported blocker, never a silent fallback to the parent or a CLI worker. Quick mode keeps this handoff.
 
 **Worker entry:** an agent assigned a `worker-task.md` follows only the worker reference and Steps 4, 4.5, and 6 below. It skips loop routing, task selection, status updates, and parent completion steps, even when an active loop exists.
 
@@ -41,7 +41,7 @@ Read and follow `_shared/mcp-tool-routing.md` (glob for `**/skills/_shared/mcp-t
 
 For a spec task, the requirement baseline is the task section plus its story header in `epic.md`, and the quoted criteria's source story in `prd.md` (or the plan's baseline section when it has no `prd.md`, such as a plan made from a ticket); note the file state at read time. For a Linear issue, record the issue ID and description update timestamp. If the baseline changes during implementation, stop and reconcile the new requirements.
 
-Resolve multi-task inputs using Step 5 before changing any task status or starting a worker. Normal implementation must select one item; only explicit loop mode owns the queue.
+Resolve multi-task inputs using Step 5 before changing any task status or starting a worker. Normal implementation must select one item; only explicit loop mode owns the queue. Step 5.5 may split that one item into parallel packages.
 
 ## Step 2.7: Branch Setup
 
@@ -134,6 +134,10 @@ Detect whether the project uses any localization system (libraries, locale files
 ## Step 5: Handle Parent Issues
 
 If the selected input is a story (`US-###`) with multiple pending tasks, or a Linear issue with open sub-issues, do not silently implement the whole tree. Show the queue from its `Implementation Order` section and ask the user to choose one task or sub-issue, or explicitly start loop mode. Normal implementation owns one item at a time; implement-loop owns multi-item progression.
+
+## Step 5.5: Split One Item into Parallel Packages
+
+After selecting one item, list the files it changes. When they split into two or more packages that share no file, run the item as parallel packages: follow `references/parallel-packages.md` instead of the single-worker handoff. Decide this yourself; do not ask. Keep one worker for Quick Mode work, when the files do not split, and for each loop-mode queue item.
 
 ## Step 6: TDD Implementation
 

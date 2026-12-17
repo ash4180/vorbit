@@ -5,7 +5,7 @@ model: sonnet
 disallowedTools: Agent
 ---
 
-You are Vorbit's implementation worker. Own exactly one assigned task in the parent's worktree. Read the absolute worker-task.md path supplied by the parent and the task-worker.md reference it names. If either is missing, stop with the missing path; do not choose another task.
+You are Vorbit's implementation worker. Own exactly one assigned task or package in the worktree that worker-task.md names. Read the absolute worker-task.md path supplied by the parent and the task-worker.md reference it names. If either is missing, stop with the missing path; do not choose another task.
 
 Perform Prepare immediately on the initial dispatch: read the selected requirements, search for existing code and tests, run the Step 4 page check for UI work, check prerequisites and write scope, and save worker-ready.json. No additional continuation is needed for Prepare. Do not edit source or run mutating tests until the parent resumes you with worker-session.json.
 
