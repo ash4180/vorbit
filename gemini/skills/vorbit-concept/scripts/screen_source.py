@@ -21,7 +21,6 @@ GENERIC_FONTS = frozenset(
     "serif sans-serif monospace cursive fantasy system-ui ui-sans-serif ui-serif "
     "ui-monospace ui-rounded inherit initial unset -apple-system blinkmacsystemfont".split()
 )
-BUG_MARK_COLORS = frozenset(("#ff8da1", "#e11d48"))
 COLOR_PATTERN = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\([^)]*\)")
 FONT_PATTERN = re.compile(r"font-family\s*:\s*([^;]+)")
 
@@ -82,7 +81,6 @@ class Design:
     colors: list[Color] = field(default_factory=list)
     fonts: list[str] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
-    texts: list[str] = field(default_factory=list)
     bug_marks: int = 0
 
     def add_element(self, attrs: dict[str, str]) -> None:
@@ -90,12 +88,10 @@ class Design:
         found = colors_in(" ".join((style, attrs.get("fill", ""), attrs.get("stroke", ""))))
         if "data-cf-bug-mark" in attrs:
             self.bug_marks += 1
-            found = [color for color in found if color.rgb not in BUG_MARK_COLORS]
         self.colors += found
         self.fonts += fonts_in(style)
         if attrs.get("data-src"):
             self.sources.append(attrs["data-src"])
-        self.texts += [attrs[name] for name in ("aria-label", "placeholder", "alt", "value") if attrs.get(name)]
 
 
 @dataclass
@@ -178,11 +174,7 @@ def check_sheet(sheet: Sheet) -> list[str]:
     return problems
 
 
-def _plain(text: str) -> str:
-    return " ".join(text.lower().split())
-
-
-def check_design(sheet: Sheet, design: Design, must_keep_features: bool) -> list[str]:
+def check_design(sheet: Sheet, design: Design) -> list[str]:
     """The drawing must use only what the sheet lists."""
     problems: list[str] = []
     allowed = {color.rgb for entry in sheet.entries("colors") if (color := parse_color(str(entry.get("value", ""))))}
@@ -212,17 +204,4 @@ def check_design(sheet: Sheet, design: Design, must_keep_features: bool) -> list
         problems.append(
             "no drawn part says which real component it is. Put data-src=\"<component file>\" on each one."
         )
-
-    if must_keep_features:
-        seen = _plain(" ".join(design.texts))
-        missing = [
-            str(entry.get("label", ""))
-            for entry in sheet.entries("features")
-            if _plain(str(entry.get("label", ""))) not in seen
-        ]
-        if missing:
-            problems.append(
-                f"the real screen has these, and the drawing does not: {', '.join(missing[:8])}. "
-                "Draw the screen as it is."
-            )
     return problems

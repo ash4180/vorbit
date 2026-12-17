@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -48,7 +50,6 @@ def frame(
     drawing_attrs: str = ' data-cf-motion="none"',
     size: str = "width: 1280px; height: 760px",
     head: str = "",
-    source: str = ' data-cf-source="none"',
     badge: str | None = None,
     script: str = "class Component extends DCLogic { renderVals() { return { toggle: 0, showStep: 0 }; } }",
 ) -> str:
@@ -56,7 +57,7 @@ def frame(
         badge = BADGE if "loop" in drawing_attrs else ""
     return (
         f"<html><head><title>Ignored words in the page title</title>{head}</head><body>"
-        f'<div data-cf="frame" data-cf-kind="{kind}"{source} style="{size}; padding: 40px">'
+        f'<div data-cf="frame" data-cf-kind="{kind}" style="{size}; padding: 40px">'
         f'<div data-cf="chip">{chip}</div><div data-cf="title">{title}</div>'
         f'<div data-cf="subtitle">{subtitle}</div>{badge}'
         f'<div data-cf="drawing"{drawing_attrs}>{drawing}</div>{tiles}{extra}</div>'
@@ -236,7 +237,6 @@ BAD = {
     "card-time-on-a-still-frame": (frame(tiles=card("1")), 'needs data-cf-motion="loop"'),
     "extra-closing-tag": (frame(drawing=SCREEN + "</div>"), "The layout will break"),
     "unclosed-tag": (frame(drawing=SCREEN + "<div><span>Open</span>"), "The layout will break"),
-    "source-not-declared": (frame(source=""), "data-cf-source"),
     "hole-with-an-expression": (frame(drawing=SCREEN + "<b>{{ count + 1 }}</b>"), "not a plain name"),
     "no-frame-root": ("<div><p>Just a note about the idea.</p></div>", "exactly one"),
 }
@@ -435,121 +435,27 @@ def test_bad_bug_rows_are_refused(case: str, tmp_path: Path):
     assert expected in result.stdout, result.stdout
 
 
-# ---- screen source: the drawing must match the real project ----
+# ---- a copied real screen ----
 
-REAL_SCREEN = (
-    '<div data-src="src/Button.tsx" style="background: #112233; font-family: Inter, sans-serif">'
-    "<span>New task</span><span>Projects</span></div>"
-    + "".join(f'<div style="color: rgb(17, 34, 51)"><span>Task {n}</span></div>' for n in range(4))
-)
+PRODUCT_TEXT = "<p>" + "Add team members to your organization and choose a role for each one. " * 4 + "</p>"
 
 
-def _project(tmp_path: Path, **changes: object) -> str:
-    """A tiny project plus its screen source file. Returns the frame's source attribute."""
-    (tmp_path / ".git").mkdir(exist_ok=True)
-    src = tmp_path / "src"
-    src.mkdir(exist_ok=True)
-    (src / "Tasks.tsx").write_text('<Button>New task</Button><Nav label="Projects" />')
-    (src / "Button.tsx").write_text('export const Button = () => <button className="bg-brand" />')
-    (src / "theme.css").write_text(":root { --brand: #112233; font-family: Inter; }")
-    sheet: dict[str, object] = {
-        "screen": {"name": "Tasks", "file": "src/Tasks.tsx"},
-        "components": [{"name": "Button", "file": "src/Button.tsx"}],
-        "files": ["src/theme.css"],
-        "colors": [{"value": "#112233", "evidence": "--brand: #112233"}],
-        "fonts": [{"value": "Inter", "evidence": "font-family: Inter"}],
-        "features": [
-            {"label": "New task", "evidence": "New task"},
-            {"label": "Projects", "evidence": 'label="Projects"'},
-        ],
-    }
-    sheet.update(changes)
-    (tmp_path / "screen-source.json").write_text(json.dumps(sheet))
-    return ' data-cf-source="screen-source.json"'
+def copied(screen: str) -> str:
+    return f'<div data-cf-screen="https://app.test/members" style="width: 1440px; height: 900px">{screen}</div>'
 
 
-def test_drawing_that_matches_the_project_passes(tmp_path: Path):
-    source = frame(drawing=REAL_SCREEN, source=_project(tmp_path))
-    assert check_frames.check_frame(source, tmp_path) == []
+def test_frame_needs_no_screen_source():
+    assert "data-cf-source" not in frame()
+    assert check_frames.check_frame(frame()) == []
 
 
-def test_see_through_black_and_white_are_always_allowed(tmp_path: Path):
-    shadow = '<div style="box-shadow: 0 2px 8px rgba(0,0,0,0.4); border: 1px solid #ffffff22"></div>'
-    source = frame(drawing=REAL_SCREEN + shadow, source=_project(tmp_path))
-    assert check_frames.check_frame(source, tmp_path) == []
+def test_words_of_a_copied_screen_are_not_counted():
+    assert check_frames.check_frame(frame(drawing=copied(SCREEN + PRODUCT_TEXT * 6))) == []
 
 
-def test_idea_frame_may_drop_a_feature(tmp_path: Path):
-    drawing = REAL_SCREEN.replace("<span>Projects</span>", "")
-    source = frame(kind="idea", chip="A", drawing=drawing, source=_project(tmp_path))
-    assert check_frames.check_frame(source, tmp_path) == []
-
-
-SOURCE_BAD = {
-    "color-not-in-project": (REAL_SCREEN + '<i style="color: #ff0000"></i>', {}, "colors the project does not have: #ff0000"),
-    "svg-fill-not-in-project": (REAL_SCREEN + '<svg><path fill="#00ff00"></path></svg>', {}, "#00ff00"),
-    "font-not-in-project": (REAL_SCREEN + '<i style="font-family: Roboto, sans-serif"></i>', {}, "fonts the project does not have: Roboto"),
-    "today-drops-a-feature": (REAL_SCREEN.replace("<span>Projects</span>", ""), {}, "the drawing does not: Projects"),
-    "no-part-names-its-component": (REAL_SCREEN.replace(' data-src="src/Button.tsx"', ""), {}, "which real component"),
-    "data-src-outside-the-list": (REAL_SCREEN + '<i data-src="src/Card.tsx"></i>', {}, "not in \"components\": src/Card.tsx"),
-    "invented-component-file": (
-        REAL_SCREEN,
-        {"components": [{"name": "Button", "file": "src/Button.tsx"}, {"name": "Card", "file": "src/Card.tsx"}]},
-        '"src/Card.tsx" is not a file in the project',
-    ),
-    "file-outside-the-project": (REAL_SCREEN, {"files": ["../secret.txt"]}, "is not a file in the project"),
-    "invented-color-evidence": (
-        REAL_SCREEN,
-        {"colors": [{"value": "#112233", "evidence": "--primary: #112233"}]},
-        'evidence "--primary: #112233"',
-    ),
-    "feature-without-evidence": (
-        REAL_SCREEN,
-        {"features": [{"label": "New task", "evidence": "New task"}, {"label": "Projects"}]},
-        '"Projects" needs "evidence"',
-    ),
-    "invented-feature": (
-        REAL_SCREEN + "<span>Export</span>",
-        {"features": [{"label": "New task", "evidence": "New task"}, {"label": "Projects", "evidence": "Projects"}, {"label": "Export", "evidence": "Export CSV"}]},
-        'evidence "Export CSV"',
-    ),
-    "no-features-listed": (REAL_SCREEN, {"features": []}, 'at least one entry in "features"'),
-}
-
-
-@pytest.mark.parametrize("case", SOURCE_BAD, ids=list(SOURCE_BAD))
-def test_drawing_that_does_not_match_the_project_is_refused(case: str, tmp_path: Path):
-    drawing, changes, expected = SOURCE_BAD[case]
-    source = frame(drawing=drawing, source=_project(tmp_path, **changes))
-    problems = check_frames.check_frame(source, tmp_path)
-    assert any(expected in problem for problem in problems), problems
-
-
-BUG_MARK = '<div data-cf-bug-mark style="background: rgba(255,141,161,0.12); color: #ff8da1"><span>Task 9</span></div>'
-
-
-def test_bug_red_is_allowed_on_the_marked_part_of_a_real_screen(tmp_path: Path):
-    source = bug(drawing=REAL_SCREEN + BUG_MARK, source=_project(tmp_path))
-    assert check_frames.check_frame(source, tmp_path) == []
-
-
-@pytest.mark.parametrize(
-    "extra, expected",
-    [
-        ('<i style="color: #ff8da1"></i>', "#ff8da1"),
-        ('<div data-cf-bug-mark style="color: #00ff00"></div>', "#00ff00"),
-    ],
-    ids=["bug-red-off-the-mark", "other-color-on-the-mark"],
-)
-def test_only_bug_red_on_the_mark_skips_the_project_colors(extra: str, expected: str, tmp_path: Path):
-    source = bug(drawing=REAL_SCREEN + BUG_MARK + extra, source=_project(tmp_path))
-    problems = check_frames.check_frame(source, tmp_path)
-    assert any(expected in problem for problem in problems), problems
-
-
-def test_missing_screen_source_file_is_refused(tmp_path: Path):
-    problems = check_frames.check_frame(frame(source=' data-cf-source="nowhere.json"'), tmp_path)
-    assert any("cannot be read" in problem for problem in problems), problems
+def test_your_own_paragraph_next_to_a_copied_screen_is_refused():
+    problems = check_frames.check_frame(frame(drawing=copied(SCREEN) + PRODUCT_TEXT))
+    assert any("paragraph" in problem for problem in problems), problems
 
 
 # ---- canvas prototypes ----
@@ -601,15 +507,143 @@ def test_broken_prototypes_are_refused(case: str):
     assert any(expected in problem for problem in problems), problems
 
 
-def test_prototype_must_match_the_project_too(tmp_path: Path):
-    attr = _project(tmp_path)
-    body = '<button data-src="src/Button.tsx" onClick="{{ add }}" style="background: #ff0000">New task</button>'
-    source = f'<div data-cf="prototype"{attr}>{body}</div>{SCRIPT_OK}'
-    problems = check_frames.check_frame(source, tmp_path)
-    assert any("#ff0000" in problem for problem in problems), problems
-
-
 def test_prototype_alone_needs_no_today_frame(tmp_path: Path):
     result = _run(tmp_path, prototype())
     assert result.returncode == 0, result.stdout
     assert "1 prototype(s)" in result.stdout
+
+
+# ---- screen source: a prototype must match the real project ----
+
+REAL_BUTTON = (
+    '<button data-src="src/Button.tsx" onClick="{{ add }}" '
+    'style="background: #112233; font-family: Inter, sans-serif">New task</button>'
+)
+
+
+def _project(tmp_path: Path, **changes: object) -> str:
+    """A tiny project plus its screen source file. Returns the frame's source attribute."""
+    (tmp_path / ".git").mkdir(exist_ok=True)
+    src = tmp_path / "src"
+    src.mkdir(exist_ok=True)
+    (src / "Tasks.tsx").write_text('<Button>New task</Button><Nav label="Projects" />')
+    (src / "Button.tsx").write_text('export const Button = () => <button className="bg-brand" />')
+    (src / "theme.css").write_text(":root { --brand: #112233; font-family: Inter; }")
+    sheet: dict[str, object] = {
+        "screen": {"name": "Tasks", "file": "src/Tasks.tsx"},
+        "components": [{"name": "Button", "file": "src/Button.tsx"}],
+        "files": ["src/theme.css"],
+        "colors": [{"value": "#112233", "evidence": "--brand: #112233"}],
+        "fonts": [{"value": "Inter", "evidence": "font-family: Inter"}],
+        "features": [
+            {"label": "New task", "evidence": "New task"},
+            {"label": "Projects", "evidence": 'label="Projects"'},
+        ],
+    }
+    sheet.update(changes)
+    (tmp_path / "screen-source.json").write_text(json.dumps(sheet))
+    return ' data-cf-source="screen-source.json"'
+
+
+def real_prototype(tmp_path: Path, body: str = REAL_BUTTON, **changes: object) -> str:
+    return f'<div data-cf="prototype"{_project(tmp_path, **changes)}>{body}</div>{SCRIPT_OK}'
+
+
+def test_prototype_that_matches_the_project_passes(tmp_path: Path):
+    assert check_frames.check_frame(real_prototype(tmp_path), tmp_path) == []
+
+
+def test_see_through_black_and_white_are_always_allowed(tmp_path: Path):
+    shadow = '<div style="box-shadow: 0 2px 8px rgba(0,0,0,0.4); border: 1px solid #ffffff22"></div>'
+    assert check_frames.check_frame(real_prototype(tmp_path, REAL_BUTTON + shadow), tmp_path) == []
+
+
+SOURCE_BAD = {
+    "color-not-in-project": (REAL_BUTTON + '<i style="color: #ff0000"></i>', {}, "colors the project does not have: #ff0000"),
+    "svg-fill-not-in-project": (REAL_BUTTON + '<svg><path fill="#00ff00"></path></svg>', {}, "#00ff00"),
+    "font-not-in-project": (REAL_BUTTON + '<i style="font-family: Roboto, sans-serif"></i>', {}, "fonts the project does not have: Roboto"),
+    "no-part-names-its-component": (REAL_BUTTON.replace(' data-src="src/Button.tsx"', ""), {}, "which real component"),
+    "data-src-outside-the-list": (REAL_BUTTON + '<i data-src="src/Card.tsx"></i>', {}, "not in \"components\": src/Card.tsx"),
+    "invented-component-file": (
+        REAL_BUTTON,
+        {"components": [{"name": "Button", "file": "src/Button.tsx"}, {"name": "Card", "file": "src/Card.tsx"}]},
+        '"src/Card.tsx" is not a file in the project',
+    ),
+    "file-outside-the-project": (REAL_BUTTON, {"files": ["../secret.txt"]}, "is not a file in the project"),
+    "invented-color-evidence": (
+        REAL_BUTTON,
+        {"colors": [{"value": "#112233", "evidence": "--primary: #112233"}]},
+        'evidence "--primary: #112233"',
+    ),
+    "feature-without-evidence": (
+        REAL_BUTTON,
+        {"features": [{"label": "New task", "evidence": "New task"}, {"label": "Projects"}]},
+        '"Projects" needs "evidence"',
+    ),
+    "invented-feature": (
+        REAL_BUTTON,
+        {"features": [{"label": "New task", "evidence": "New task"}, {"label": "Export", "evidence": "Export CSV"}]},
+        'evidence "Export CSV"',
+    ),
+    "no-features-listed": (REAL_BUTTON, {"features": []}, 'at least one entry in "features"'),
+}
+
+
+@pytest.mark.parametrize("case", SOURCE_BAD, ids=list(SOURCE_BAD))
+def test_prototype_that_does_not_match_the_project_is_refused(case: str, tmp_path: Path):
+    body, changes, expected = SOURCE_BAD[case]
+    problems = check_frames.check_frame(real_prototype(tmp_path, body, **changes), tmp_path)
+    assert any(expected in problem for problem in problems), problems
+
+
+def test_missing_screen_source_file_is_refused(tmp_path: Path):
+    source = f'<div data-cf="prototype" data-cf-source="nowhere.json">{REAL_BUTTON}</div>{SCRIPT_OK}'
+    problems = check_frames.check_frame(source, tmp_path)
+    assert any("cannot be read" in problem for problem in problems), problems
+
+
+# ---- the copy tool: a copied real screen passes the check ----
+
+COPY_TOOL = SKILL / "scripts" / "screen_copy.mjs"
+PAGE = (
+    "<!doctype html><html><head><title>Members</title><style>"
+    "body{margin:0;font-family:Georgia,serif;color:#223344}"
+    "a{color:#00aa77;text-decoration:none}"
+    "button{background:#333344;color:#fafafa;border:0;border-radius:8px;padding:8px 16px}"
+    "</style></head><body><h1>Members</h1><a href='/docs'>Docs</a><button id='add'>Add member</button>"
+    "<table><tbody><tr><td>Ann</td><td>Admin</td></tr><tr><td>Bo</td><td>Member</td></tr></tbody></table>"
+    f"<p>{'A product may show a long line of words to its users. ' * 8}</p></body></html>"
+)
+
+
+def _playwright_project() -> str:
+    """The folder of a project that has Playwright. The tool takes its browser from there."""
+    project = os.environ.get("VORBIT_PLAYWRIGHT_PROJECT", "")
+    if not project or not shutil.which("node"):
+        pytest.skip("set VORBIT_PLAYWRIGHT_PROJECT to a project folder that has Playwright")
+    return project
+
+
+def _copy(tmp_path: Path, *options: str) -> subprocess.CompletedProcess[str]:
+    project = _playwright_project()
+    (tmp_path / "page.html").write_text(PAGE)
+    command = ["node", str(COPY_TOOL), "copy", (tmp_path / "page.html").as_uri(), "--project", project]
+    return subprocess.run([*command, "--out", str(tmp_path / "01-members.dc.html"), *options], capture_output=True, text=True)
+
+
+def test_copied_screen_passes_the_check(tmp_path: Path):
+    result = _copy(tmp_path, "--focus", "#add", "--tile", "table|The table|Two rows today")
+    assert result.returncode == 0, result.stderr
+    copied_frame = (tmp_path / "01-members.dc.html").read_text()
+    assert check_frames.check_frame(copied_frame) == []
+    assert "Add member" in copied_frame and "rgb(51, 51, 68)" in copied_frame
+    assert 'src="assets/01-members-tile-1.png"' in copied_frame
+    assert (tmp_path / "assets" / "01-members-tile-1.png").exists()
+    assert (tmp_path / "01-members.real.png").exists()
+    assert json.loads(result.stdout)["notes"] == []
+
+
+def test_copy_refuses_a_focus_that_is_not_on_the_page(tmp_path: Path):
+    result = _copy(tmp_path, "--focus", "#nowhere")
+    assert result.returncode == 2
+    assert "matches nothing" in result.stderr
