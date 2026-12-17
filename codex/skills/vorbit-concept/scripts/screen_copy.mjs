@@ -255,7 +255,12 @@ async function serializeScreen() {
     if (index < 0) index = assets.push(absolute) - 1;
     return `@@ASSET${index}@@`;
   }
-  const withAssets = (value) => value.replace(/url\((['"]?)(.*?)\1\)/g, (_, quote, url) => `url("${asset(url)}")`);
+  // A link in CSS can hold an escaped quote (\"), so its end is found with its escapes, never at the first quote.
+  const cssUrls = /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^"'()\s]*))\s*\)/gs;
+  const unescapeCss = (value) =>
+    value.replace(/\\([0-9a-fA-F]{1,6}) ?|\\(.)/gs, (_, hex, char) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff) || 0xfffd) : char));
+  const eachUrl = (value, change) => value.replace(cssUrls, (_, double, single, bare) => `url("${change(unescapeCss(double ?? single ?? bare))}")`);
+  const withAssets = (value) => eachUrl(value, asset);
 
   function shorthand(out, name, parts) {
     const values = parts.map((part) => out.get(part));
@@ -486,9 +491,8 @@ async function serializeScreen() {
       if (!(rule instanceof CSSFontFaceRule)) continue;
       if (!used.has(rule.style.getPropertyValue('font-family').replace(/["']/g, ''))) continue;
       const sheet = (rule.parentStyleSheet && rule.parentStyleSheet.href) || document.baseURI;
-      const urls = /url\((['"]?)(.*?)\1\)/g;
-      liveFaces.push(rule.cssText.replace(urls, (_, quote, url) => `url("${new URL(url, sheet).href}")`));
-      fontFaces.push(rule.cssText.replace(urls, (_, quote, url) => `url("${asset(new URL(url, sheet).href)}")`));
+      liveFaces.push(eachUrl(rule.cssText, (url) => new URL(url, sheet).href));
+      fontFaces.push(eachUrl(rule.cssText, (url) => asset(new URL(url, sheet).href)));
     }
   };
   for (const sheet of document.styleSheets) {
@@ -578,6 +582,8 @@ function extensionOf(url, type) {
   return found ? `.${found[1].toLowerCase()}` : '.bin';
 }
 
+const SAVED_TYPES = /^\s*(image\/|font\/|application\/(x-)?font-|application\/vnd\.ms-fontobject)/i;
+
 async function saveAssets(context, urls, folder) {
   const names = [];
   for (const url of urls) {
@@ -591,7 +597,9 @@ async function saveAssets(context, urls, folder) {
       } else {
         const response = await context.request.get(url);
         if (!response.ok()) throw new Error(`status ${response.status()}`);
-        type = response.headers()['content-type'];
+        type = response.headers()['content-type'] || '';
+        // The request carries the login, so a link to a private address would save private data. Keep pictures and fonts only.
+        if (!SAVED_TYPES.test(type)) throw new Error(`not a picture or font: ${type || 'no type'}`);
         bytes = await response.body();
       }
     } catch (error) {
@@ -701,7 +709,7 @@ function buildFrame({ template, screen, placed, words, tiles, url }) {
   html = html.slice(0, drawing.innerStart) + copy + html.slice(drawing.innerEnd);
 
   html = html.replace(/data-cf-kind="[^"]*"/, `data-cf-kind="${words.kind}"`);
-  html = html.replace(/<title>.*?<\/title>/s, `<title>${escapeHtml(words.title)}</title>`);
+  html = html.replace(/<title>.*?<\/title>/s, () => `<title>${escapeHtml(words.title)}</title>`);
   html = setSlotText(html, 'chip', words.chip);
   html = setSlotText(html, 'title', words.title);
   html = setSlotText(html, 'subtitle', words.subtitle);
@@ -709,9 +717,12 @@ function buildFrame({ template, screen, placed, words, tiles, url }) {
   const links = screen.fontLinks.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('\n');
   const faces = screen.fontFaces.join('\n');
   const holders = screen.placeholders.map((color, index) => `[data-ph="${index}"]::placeholder{color:${color};opacity:1}`).join('\n');
-  html = html.replace('<style>', `${links}${links ? '\n' : ''}<style>`);
+  html = html.replace('<style>', () => `${links}${links ? '\n' : ''}<style>`);
   const pictures = screen.pictureRules.map((rule, index) => `[data-bg="${index}"]{${rule}}`).join('\n');
-  return html.replace('</style>', [faces, holders, pictures].filter(Boolean).map((part) => `${part}\n`).join('') + '</style>');
+  // Page text never ends the <style>: a "<" is written as its CSS escape, which means the same inside a CSS string.
+  const css = [faces, holders, pictures].filter(Boolean).map((part) => `${part.replace(/</g, '\\3C ')}\n`).join('');
+  // A function, not a string: page text may hold $& or $', which a replacement string reads as codes.
+  return html.replace('</style>', () => `${css}</style>`);
 }
 
 function firstWords(value, count) {
