@@ -14,7 +14,7 @@ Name the row before you draw: the `today` frame first, then one frame per idea. 
 
 Never ask the user which look they want, even when another skill such as explore runs with this one. Draw each look as its own frame, and the user picks from the pictures.
 
-When the idea changes a screen that exists in the code, read `references/screen-source.md` (from this skill's installed directory) and write the screen source file before you draw. Every drawing must look like the real product: the same layout, components, colors, type and features. The check compares each drawing with that file.
+When the idea is about a screen that exists in the app, read `references/real-screen.md` (from this skill's installed directory) and follow it. The drawing is then a copy of the real screen, made by a script. Never draw an existing screen by hand.
 
 ## Step 2: Draw each frame
 
@@ -22,7 +22,7 @@ Read `references/frame-rules.md` (from this skill's installed directory) and fol
 
 Decide for each frame if the idea happens over time: a flow, an interaction or a change of state. If it does, the frame is a looping demo the user can stop, with one clickable card per step: copy `examples/frame-motion.dc.html`, or `examples/frame-bug.dc.html` for a bug. If not, copy `examples/frame.dc.html`. Both paths are from this skill's installed directory.
 
-Keep the structure, sizes and frame colors of the example. Replace only the content of the `data-cf` slots.
+Keep the structure, sizes and frame colors of the example. Replace only the content of the `data-cf` slots. A frame made by the copy script already has this structure.
 
 ## Step 3: Check
 
@@ -30,7 +30,7 @@ Run the check on the row, in reading order:
 
 `python3 scripts/check_frames.py <frame file> [<frame file> ...]` (the script is in this skill's directory)
 
-Fix every `FAIL` line and run it again. Publish nothing until it prints `OK`. Never fix a `FAIL` about the project by changing the screen source file to match your drawing. Change the drawing.
+Fix every `FAIL` line and run it again. Publish nothing until it prints `OK`.
 
 ## Step 4: Publish
 
