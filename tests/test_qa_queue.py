@@ -113,7 +113,7 @@ def test_done_gives_the_place_back_at_once(temp_home, tmp_path):
     assert times(tmp_path / "other")[0] - times(tmp_path / "first")[1] < 5
 
 
-@pytest.mark.parametrize("cancel", [signal.SIGTERM, signal.SIGINT])
+@pytest.mark.parametrize("cancel", [signal.SIGTERM, signal.SIGINT, signal.SIGHUP])
 def test_cancel_stops_even_a_worker_that_ignores_termination(temp_home, cancel):
     worker = (
         "import os, signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "

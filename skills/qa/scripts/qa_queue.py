@@ -185,8 +185,9 @@ def run(args: argparse.Namespace) -> int:
         if not started or child is not None:
             raise SystemExit(cancelled)
 
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
+    # SIGHUP: a closed terminal no longer reaches the command's own group.
+    for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(signum, stop)
     try:
         started = wait_for_place(ticket, args.poll_seconds, args.max_wait_minutes * 60)
         if not started:
@@ -196,8 +197,8 @@ def run(args: argparse.Namespace) -> int:
             return cancelled
         return child.wait()
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(signum, signal.SIG_IGN)
         if child is not None and (cancelled or child.poll() is None):
             stop_group(child)
         with locked_state() as state:
