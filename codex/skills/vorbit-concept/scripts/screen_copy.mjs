@@ -7,7 +7,7 @@ Copy a real screen into a concept frame, so nobody draws it by hand.
 
 copy options:
   --login <file>      Playwright storage state of a logged-in session
-  --size <WxH>        browser size, default 1440x900
+  --size <WxH>        browser size, default 1440x1080, the shape of the drawing
   --focus <selector>  the part the frame is about. Default: the whole page, made smaller
   --do <step>         a step before the copy. May repeat.
                       click:<selector>  hover:<selector>  fill:<selector>=<text>
@@ -33,6 +33,8 @@ const DRAWING = { width: 800, height: 600, margin: 24 };
 const TILE = { width: 150, height: 112 };
 const MAX_TILES = 4;
 const TILE_ZOOM = 2;
+const STRIP = 80;
+const MAX_EXTRA_ZOOM = 1.1;
 const SETTLE_MS = 400;
 const QUIET_MS = 700;
 const LOAD_TIMEOUT_MS = 30000;
@@ -191,7 +193,7 @@ async function serializeScreen() {
   const VOID_TAGS = new Set(['img', 'input', 'br', 'hr', 'wbr', 'col', 'source', 'track', 'area']);
   const SIZED_TAGS = new Set(['img', 'svg', 'input', 'textarea', 'select', 'canvas', 'video', 'iframe', 'object', 'embed']);
   const BOX_TAGS = new Set(['canvas', 'video', 'iframe', 'object', 'embed']);
-  const KEEP_ATTRS = ['aria-label', 'aria-hidden', 'role', 'alt', 'title', 'type', 'placeholder', 'data-testid'];
+  const KEEP_ATTRS = ['aria-label', 'aria-hidden', 'role', 'alt', 'title', 'type', 'placeholder', 'data-testid', 'colspan', 'rowspan'];
   const SVG_SKIP_ATTRS = new Set(['class', 'style', 'id']);
   const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
   const MAX_ROUNDS = 80;
@@ -602,27 +604,43 @@ async function saveAssets(context, urls, folder) {
   return names;
 }
 
-function placeWindow(viewport, focus) {
-  const { width, height, margin } = DRAWING;
-  if (!focus) {
-    const scale = Math.min(width / viewport.width, height / viewport.height, 1);
-    return {
-      scale,
-      x: (width - viewport.width * scale) / 2,
-      y: (height - viewport.height * scale) / 2,
-    };
+// Where a column (such as a side menu) or a bar (such as a header) of the page ends.
+function pageEdges() {
+  const TALL = 0.6;
+  const edges = { x: new Set(), y: new Set() };
+  for (const el of document.body.querySelectorAll('*')) {
+    const box = el.getBoundingClientRect();
+    if (box.height >= window.innerHeight * TALL && box.right < window.innerWidth) edges.x.add(Math.round(box.right));
+    if (box.width >= window.innerWidth * TALL && box.bottom < window.innerHeight) edges.y.add(Math.round(box.bottom));
   }
-  const scale = Math.min(1, (width - 2 * margin) / focus.width, (height - 2 * margin) / focus.height);
-  const along = (size, page, start, length) => {
-    const centered = size / 2 - (start + length / 2) * scale;
-    if (page * scale <= size) return (size - page * scale) / 2;
-    return Math.min(0, Math.max(size - page * scale, centered));
-  };
-  return {
-    scale,
-    x: along(width, viewport.width, focus.x, focus.width),
-    y: along(height, viewport.height, focus.y, focus.height),
-  };
+  return { x: [...edges.x], y: [...edges.y] };
+}
+
+function placeWindow(viewport, focus, edges) {
+  const { width, height, margin } = DRAWING;
+  // The page always covers the whole drawing. A page smaller than the drawing would leave an empty band beside it.
+  const cover = Math.max(width / viewport.width, height / viewport.height);
+  if (!focus) return { scale: cover, x: 0, y: 0 };
+  const fit = Math.min(1, (width - 2 * margin) / focus.width, (height - 2 * margin) / focus.height);
+  const axes = [
+    { size: width, page: viewport.width, start: focus.x, length: focus.width, ends: edges.x },
+    { size: height, page: viewport.height, start: focus.y, length: focus.height, ends: edges.y },
+  ];
+  const place = (scale) => axes.map(({ size, page, start, length, ends }) => {
+    const shift = Math.min(0, Math.max(size - page * scale, size / 2 - (start + length / 2) * scale));
+    // A window that starts just before a column or a bar ends shows a thin strip of it. Start at its end.
+    const from = -shift / scale;
+    const end = ends.filter((edge) => edge > from && edge - from <= STRIP / scale && edge <= start).sort((a, b) => a - b)[0];
+    if (end === undefined) return { shift };
+    if (page - end >= size / scale) return { shift: -end * scale };
+    return { shift, wanted: size / (page - end) };
+  });
+  let scale = Math.max(cover, fit);
+  // A little more zoom can be enough to leave the strip out.
+  const wanted = Math.max(0, ...place(scale).map((axis) => axis.wanted || 0));
+  if (wanted > scale && wanted <= scale * MAX_EXTRA_ZOOM) scale = wanted;
+  const [x, y] = place(scale).map((axis) => axis.shift);
+  return { scale, x, y };
 }
 
 function elementEnd(html, start) {
@@ -706,7 +724,7 @@ async function copy(args) {
   const folder = path.dirname(out);
   const assetFolder = path.join(folder, 'assets');
   const stem = path.basename(out).replace(/\.dc\.html$|\.html$/, '');
-  const size = parseSize(args.size || '1440x900');
+  const size = parseSize(args.size || '1440x1080');
   if (args.login && !fs.existsSync(args.login)) throw new UseError(`The login file ${args.login} does not exist.`);
   const chromium = loadPlaywright(args.project || process.cwd());
   const { browser, context, page } = await openPage(chromium, { url, size, login: args.login });
@@ -742,6 +760,7 @@ async function copy(args) {
     }
     const real = path.join(folder, `${stem}.real.png`);
     await page.screenshot({ path: real });
+    const edges = await page.evaluate(pageEdges);
     const screen = await page.evaluate(serializeScreen);
     const saved = await saveAssets(context, screen.assets, assetFolder);
     const failed = saved.filter((item) => item.error);
@@ -749,7 +768,7 @@ async function copy(args) {
     screen.html = fill(screen.html);
     screen.fontFaces = screen.fontFaces.map(fill);
     screen.pictureRules = screen.pictureRules.map(fill);
-    const placed = placeWindow(screen.viewport, focus);
+    const placed = placeWindow(screen.viewport, focus, edges);
     const words = {
       kind: args.kind || 'today',
       chip: args.chip || 'Today',
