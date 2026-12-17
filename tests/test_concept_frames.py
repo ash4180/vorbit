@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import base64
+import functools
 import importlib.util
 import json
 import os
 import shutil
 import subprocess
 import sys
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import ModuleType
 
@@ -615,6 +619,8 @@ PAGE = (
     '<input type="password" value="private-test-value"><input type="text" value="public-name">'
     '<input type="text" style="-webkit-text-security:disc" value="private-pin-value">'
     '<textarea style="-webkit-text-security:disc">private-note-value</textarea>'
+    # A picture link that another user can set, made to close the frame's <style> and add a script.
+    r"""<div style='width:20px;height:20px;background-image:url("data:image/png,x\")\3C/style\3E\3Cimg src=x onerror=alert(1)\3E\3Cstyle\3E")'></div>"""
     f"<p>{'A product may show a long line of words to its users. ' * 8}</p></body></html>"
 )
 
@@ -627,9 +633,9 @@ def _playwright_project() -> str:
     return project
 
 
-def _copy(tmp_path: Path, *options: str) -> subprocess.CompletedProcess[str]:
+def _copy(tmp_path: Path, *options: str, page: str = PAGE) -> subprocess.CompletedProcess[str]:
     project = _playwright_project()
-    (tmp_path / "page.html").write_text(PAGE)
+    (tmp_path / "page.html").write_text(page)
     command = ["node", str(COPY_TOOL), "copy", (tmp_path / "page.html").as_uri(), "--project", project]
     return subprocess.run([*command, "--out", str(tmp_path / "01-members.dc.html"), *options], capture_output=True, text=True)
 
@@ -642,6 +648,7 @@ def test_copied_screen_passes_the_check(tmp_path: Path):
     assert "private-pin-value" not in copied_frame
     assert "private-note-value" not in copied_frame
     assert copied_frame.count('value="••••••"') == 2
+    assert "<img src=x" not in copied_frame and "onerror" not in copied_frame
     assert 'value="public-name"' in copied_frame
     assert check_frames.check_frame(copied_frame) == []
     assert "Add member" in copied_frame and "rgb(51, 51, 68)" in copied_frame
@@ -653,6 +660,49 @@ def test_copied_screen_passes_the_check(tmp_path: Path):
     placed, page = report["window"], report["size"]
     assert placed["x"] <= 0 and placed["x"] + page["width"] * placed["scale"] >= 800 - 0.01, "the page must cover the drawing"
     assert placed["y"] <= 0 and placed["y"] + page["height"] * placed["scale"] >= 600 - 0.01, "the page must cover the drawing"
+
+
+DOT_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
+
+
+def test_copy_saves_only_pictures_and_fonts(tmp_path: Path):
+    """A picture link may point at a private address. The copy must not save what comes back."""
+    served = tmp_path / "served"
+    served.mkdir()
+    (served / "keys.json").write_text('{"api_key": "private-api-key"}')
+    (served / "dot.png").write_bytes(DOT_PNG)
+    handler = functools.partial(QuietHandler, directory=str(served))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        host = f"http://127.0.0.1:{server.server_port}"
+        page = (
+            f"<!doctype html><html><head><base href='{host}/'></head><body><img src='keys.json'><img src='dot.png'>"
+            "<div style=\"width:9px;height:9px;background-image:url('dot.png')\"></div></body></html>"
+        )
+        result = _copy(tmp_path, page=page)
+        server.shutdown()
+    assert result.returncode == 0, result.stderr
+    saved = list((tmp_path / "assets").iterdir())
+    assert not any(b"private-api-key" in item.read_bytes() for item in saved)
+    assert [item.read_bytes() for item in saved] == [DOT_PNG]
+    assert f'url("assets/{saved[0].name}")' in (tmp_path / "01-members.dc.html").read_text()
+    notes = json.loads(result.stdout)["notes"]
+    assert any("keys.json" in note and "application/json" in note for note in notes), notes
+
+
+def test_page_title_with_dollar_codes_stays_as_written(tmp_path: Path):
+    result = _copy(tmp_path, page="<!doctype html><html><head><title>Price $& here</title></head><body><h1>Hi</h1></body></html>")
+    assert result.returncode == 0, result.stderr
+    copied_frame = (tmp_path / "01-members.dc.html").read_text()
+    assert copied_frame.count("<title>") == 1
+    assert "Price $&amp; here" in copied_frame
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args) -> None:
+        pass
 
 
 def test_whole_page_fills_the_drawing(tmp_path: Path):
