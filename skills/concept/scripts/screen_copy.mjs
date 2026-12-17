@@ -421,7 +421,8 @@ async function serializeScreen() {
       }
       if (tag === 'input') {
         if (el.checked) extra += ' checked';
-        return add({ ...made, name: 'input', attrs: ` value="${attr(el.value)}"${extra}`, kids: null });
+        const value = el.type === 'password' && el.value ? '••••••' : el.value;
+        return add({ ...made, name: 'input', attrs: ` value="${attr(value)}"${extra}`, kids: null });
       }
       if (tag === 'textarea') return add({ ...made, name: 'textarea', attrs: extra, kids: [text(el.value)] });
       const options = [...el.options].map((option) => `<option${option.selected ? ' selected' : ''}>${text(option.text)}</option>`);
