@@ -606,7 +606,7 @@ def test_missing_screen_source_file_is_refused(tmp_path: Path):
     assert any("cannot be read" in problem for problem in problems), problems
 
 
-# ---- the copy tool: a copied real screen passes the check ----
+# ---- the copy tool ----
 
 COPY_TOOL = SKILL / "scripts" / "screen_copy.mjs"
 PAGE = (
@@ -668,7 +668,7 @@ DOT_PNG = base64.b64decode(
 
 
 def test_copy_saves_only_pictures_and_fonts(tmp_path: Path):
-    """A picture link may point at a private address. The copy must not save what comes back."""
+    """A picture link may point at a private address. Only pictures and fonts are saved, never other replies."""
     served = tmp_path / "served"
     served.mkdir()
     (served / "keys.json").write_text('{"api_key": "private-api-key"}')

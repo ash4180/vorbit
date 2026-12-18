@@ -3,12 +3,13 @@
 Copy a real screen into a concept frame, so nobody draws it by hand.
 
   node screen_copy.mjs copy <url> --out <frame.dc.html> [options]
-  node screen_copy.mjs shot <frame.dc.html> --out <picture.png> [--select <css>]
+  node screen_copy.mjs shot <frame.dc.html> --out <picture.png> [--select <selector>] [--project <folder>]
 
 copy options:
-  --login <file>      Playwright storage state of a logged-in session
+  --login <file>      Playwright storage state of a logged-in session. The newest login is saved back to it
   --size <WxH>        browser size, default 1440x1080, the shape of the drawing
   --focus <selector>  the part the frame is about. Default: the whole page, made smaller
+                      (a --size of another shape cuts the page at one edge)
   --do <step>         a step before the copy. May repeat.
                       click:<selector>  hover:<selector>  fill:<selector>=<text>
                       press:<key>  show:<selector>  wait:<milliseconds>
@@ -68,7 +69,7 @@ function loadPlaywright(project) {
     try {
       return require(name).chromium;
     } catch {
-      // try the next package name
+      continue;
     }
   }
   throw new UseError(
@@ -100,7 +101,6 @@ async function runStep(page, step) {
   throw new UseError(`unknown step "${step}". Use click, hover, fill, press, show or wait.`);
 }
 
-// Wait until the page stops changing, so a half-loaded screen is not copied.
 async function settle(page) {
   await page.evaluate(
     ({ quiet, limit }) =>
@@ -512,7 +512,6 @@ async function serializeScreen() {
     }
   }
 
-  // Lay the copy out in an empty page of the same size and fix what came out different.
   const stage = blankFrame(viewport.width, viewport.height);
   const links = fontLinks.map((href) => `<link rel="stylesheet" href="${attr(href)}">`).join('');
   const copy = fillFrame(stage, `${links}<style>${liveFaces.join('\n')}</style>`, render(root, true));
