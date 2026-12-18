@@ -195,6 +195,9 @@ async function serializeScreen() {
   const BOX_TAGS = new Set(['canvas', 'video', 'iframe', 'object', 'embed']);
   const KEEP_ATTRS = ['aria-label', 'aria-hidden', 'role', 'alt', 'title', 'type', 'placeholder', 'data-testid', 'colspan', 'rowspan'];
   const SVG_SKIP_ATTRS = new Set(['class', 'style', 'id']);
+  // These SVG parts can hold a web page or change a link while the picture plays. A copy is a still picture.
+  const SVG_SKIP_TAGS = new Set(['foreignobject', 'animate', 'animatemotion', 'animatetransform', 'set', 'discard']);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
   const MAX_ROUNDS = 80;
   // Rows past the screen are left out, so a table told to keep its full height would stretch the rows that stay.
@@ -360,7 +363,8 @@ async function serializeScreen() {
     if (node.nodeType === Node.TEXT_NODE) return text(node.nodeValue);
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
     const tag = node.tagName;
-    if (SKIP_TAGS.has(tag.toLowerCase())) return '';
+    const lower = tag.toLowerCase();
+    if (node.namespaceURI !== SVG_NS || SKIP_TAGS.has(lower) || SVG_SKIP_TAGS.has(lower)) return '';
     const style = getComputedStyle(node);
     if (style.display === 'none') return '';
     const paint = [...PAINT, 'opacity']
@@ -371,9 +375,14 @@ async function serializeScreen() {
     const inner = [...node.childNodes].map((child) => svgChild(child, style)).join('');
     return `<${tag}${svgAttrs(node)}${paint ? ` style="${attr(paint)}"` : ''}>${inner}</${tag}>`;
   }
+  // A link may run code (javascript:) or load another file, so only a link inside the same picture (#name) stays.
+  const isLink = (name) => name === 'href' || name === 'xlink:href';
+  const keepSvgAttr = (item) =>
+    !SVG_SKIP_ATTRS.has(item.name) && !item.name.startsWith('on') && !item.name.startsWith('data-') &&
+    (!isLink(item.name) || item.value.startsWith('#'));
   const svgAttrs = (node) =>
     [...node.attributes]
-      .filter((item) => !SVG_SKIP_ATTRS.has(item.name) && !item.name.startsWith('on') && !item.name.startsWith('data-'))
+      .filter(keepSvgAttr)
       .map((item) => ` ${item.name}="${attr(item.value)}"`)
       .join('');
 
@@ -673,7 +682,9 @@ function slotRange(html, slot) {
   return { start, innerStart, innerEnd: html.lastIndexOf('</', end - 1), end };
 }
 
-const escapeHtml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// The canvas reads {{ as the start of a value, so page words break it with a zero-width space, like text() does.
+const escapeHtml = (value) =>
+  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{\{/g, '{\u200b{');
 const round = (value) => Math.round(value * 1000) / 1000;
 
 function setSlotText(html, slot, value) {

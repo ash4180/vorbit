@@ -700,6 +700,36 @@ def test_page_title_with_dollar_codes_stays_as_written(tmp_path: Path):
     assert "Price $&amp; here" in copied_frame
 
 
+def test_copy_drops_svg_parts_that_run_code(tmp_path: Path):
+    page = (
+        "<!doctype html><html><head><title>Icons</title></head><body>"
+        "<svg width='120' height='40' viewBox='0 0 120 40'>"
+        "<a href='javascript:alert(1)'><circle cx='10' cy='10' r='8' fill='#336699'/></a>"
+        "<a href='#top'><rect x='30' y='2' width='16' height='16' fill='#996633'/></a>"
+        "<a><set attributeName='href' to='javascript:alert(2)'/><circle cx='60' cy='10' r='8'/></a>"
+        "<foreignObject x='70' y='0' width='40' height='40'>"
+        "<iframe srcdoc='&lt;script&gt;alert(3)&lt;/script&gt;'></iframe></foreignObject>"
+        "<use xlink:href='javascript:alert(4)'/>"
+        "</svg></body></html>"
+    )
+    result = _copy(tmp_path, page=page)
+    assert result.returncode == 0, result.stderr
+    copied_frame = (tmp_path / "01-members.dc.html").read_text()
+    for part in ("javascript:", "srcdoc", "<iframe", "foreignObject", "<set"):
+        assert part not in copied_frame, part
+    assert 'href="#top"' in copied_frame
+    assert copied_frame.count("<circle") == 2
+
+
+def test_page_title_cannot_add_canvas_marks(tmp_path: Path):
+    page = "<!doctype html><html><head><title>Plan {{ secret }} today</title></head><body><h1>Hi</h1></body></html>"
+    result = _copy(tmp_path, page=page)
+    assert result.returncode == 0, result.stderr
+    copied_frame = (tmp_path / "01-members.dc.html").read_text()
+    assert "{{" not in copied_frame
+    assert "Plan {\u200b{ secret }} today" in copied_frame
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args) -> None:
         pass
