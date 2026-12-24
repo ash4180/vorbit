@@ -12,7 +12,7 @@ Read `../references/glossary.md`: use the project's `CONTEXT.md` glossary terms 
 
 > **Requirement sources**: Branch spec tasks come from `.vorbit/epic.md` in the current worktree — read `../references/spec-files.md` for path resolution, the `Branch:` line check, and status fields. Linear issues remain fully supported: use the connected Linear tools shipped with Vorbit and verify the available operation and parameter schema before calling; never guess a verb or field name.
 
-**Model roles:** prefer Claude Fable or Codex Astra for planning and parent review. Delegate implementation to one fresh native Sonnet or Luna (`gpt-6-luna`) worker per selected task using `references/task-worker.md`. The parent alone resolves requirements, updates task/issue status, reviews evidence, and advances loop state. A skill cannot switch the parent's model; record an explicit caller override. Missing native delegation or model selection is a reported blocker, never a silent fallback to the parent or a CLI worker. Quick mode keeps this handoff.
+**Model roles:** prefer Claude Fable or Codex Astra for planning and parent review. Delegate implementation to one fresh native Sonnet or Luna (`gpt-6-luna`) worker per selected task, or per package in parallel mode, using `references/task-worker.md`. The parent alone resolves requirements, updates task/issue status, reviews evidence, and advances loop state. A skill cannot switch the parent's model; record an explicit caller override. Missing native delegation or model selection is a reported blocker, never a silent fallback to the parent or a CLI worker. Quick mode keeps this handoff.
 
 **Worker entry:** an agent assigned a `worker-task.md` follows only the worker reference and Steps 4, 4.5, and 6 below. It skips loop routing, task selection, status updates, and parent completion steps, even when an active loop exists.
 
@@ -40,7 +40,7 @@ Preflight required connectors: confirm each needed connector is configured in Ge
 
 For a spec task, the requirement baseline is the task section plus its story header in `epic.md`, and the quoted criteria's source story in `prd.md` (or the plan's baseline section when it has no `prd.md`, such as a plan made from a ticket); note the file state at read time. For a Linear issue, record the issue ID and description update timestamp. If the baseline changes during implementation, stop and reconcile the new requirements.
 
-Resolve multi-task inputs using Step 5 before changing any task status or starting a worker. Normal implementation must select one item; only explicit loop mode owns the queue.
+Resolve multi-task inputs using Step 5 before changing any task status or starting a worker. Normal implementation must select one item; only explicit loop mode owns the queue. Step 5.5 may split that one item into parallel packages.
 
 ## Step 2.7: Branch Setup
 
@@ -105,6 +105,7 @@ If issue involves UI components:
 - Check for ui-patterns reference in issue
 - If UI work detected, use ui-patterns skill for constraints
 - Preserve the repository's existing styling and primitive stack; apply Tailwind or `motion/react` only when already present or explicitly approved
+- Find the board: the design canvas, Figma file, or concept frames the task names. When the task changes a screen and has no board, ask the user whether to draw boards first
 
 ## Step 4: Learn Codebase Style
 
@@ -121,6 +122,15 @@ Before writing code, study similar features and call sites: import style, naming
 
 Record an empty list when nothing is found. Never skip the check for UI work.
 
+**UI work: screen check.** The board and the ticket are the only source for what users see. Your own judgment does not decide a screen. Before the first UI edit:
+
+1. List every visible thing the task adds, changes, removes, or hides: words, columns, buttons, filters, dialogs, badges, and the empty, loading, error, and no-permission states. When the task moves or rebuilds a screen, list every part of today's screen too.
+2. List today's behavior on each part of a screen the task touches: what shows, when it hides, who may use it, and how each state looks.
+3. For each item, name the board frame that shows it. An item with no frame is not drawn. A ticket line that disagrees with its frame is not drawn. Today's behavior with no frame is not drawn, so the user sees it on the board and can plan enhancements.
+4. Never build a not-drawn item and never decide it yourself. Record how it works today and what the ticket says.
+
+"Design ready" in a handover covers only the drawn frames. Code-only choices (paths, types, data access) need no board.
+
 ## Step 4.5: i18n/Localization Rules
 
 Detect whether the project uses any localization system (libraries, locale files, translation-function usage). If it does:
@@ -133,6 +143,10 @@ Detect whether the project uses any localization system (libraries, locale files
 ## Step 5: Handle Parent Issues
 
 If the selected input is a story (`US-###`) with multiple pending tasks, or a Linear issue with open sub-issues, do not silently implement the whole tree. Show the queue from its `Implementation Order` section and ask the user to choose one task or sub-issue, or explicitly start loop mode. Normal implementation owns one item at a time; implement-loop owns multi-item progression.
+
+## Step 5.5: Split One Item into Parallel Packages
+
+After selecting one item, list the files it changes. When they split into two or more packages that share no file, run the item as parallel packages: follow `references/parallel-packages.md` instead of the single-worker handoff. Decide this yourself; do not ask. Keep one worker for Quick Mode work, when the files do not split, and for each loop-mode queue item.
 
 ## Step 6: TDD Implementation
 
@@ -173,6 +187,7 @@ Do not create a generic `memory.md`. Record durable decisions only in an existin
 - Files changed
 - Tests added/updated
 - Page check: the out-of-scope items left unchanged (file and line, what it is, the shared component). Ask whether to fix them.
+- Screen check: the not-drawn items and the `boards-needed.md` path, when any remain.
 - Worker ID, requested model and verified model when available, parent review result, and evidence folder
 - Next, in this order: `$vorbit-code-review`, then `$vorbit-qa` (it plans and runs the browser checks), then `$vorbit-prepare-pr` (it puts the QA result in the PR). When the user asked for this chain up front, run the review and the QA without stopping. prepare-pr always waits for the user.
 
