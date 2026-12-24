@@ -19,8 +19,15 @@ export async function qaShot(page: Page, name: string): Promise<void> {
   const boxes = await page.evaluate(
     ([selector, most]) => {
       const parts = [];
+      // The full-page picture holds only the page's own scroll area. A row scrolled out of
+      // view inside a list is not in it, and must not use up the places of what is.
+      const pageWidth = document.documentElement.scrollWidth;
+      const pageHeight = document.documentElement.scrollHeight;
       for (const element of document.querySelectorAll<HTMLElement>(selector as string)) {
         const box = element.getBoundingClientRect();
+        const left = box.left + window.scrollX;
+        const top = box.top + window.scrollY;
+        if (left >= pageWidth || top >= pageHeight || left + box.width <= 0 || top + box.height <= 0) continue;
         const style = getComputedStyle(element);
         if (box.width < 1 || box.height < 1 || style.visibility === 'hidden' || style.opacity === '0') continue;
         const words =
@@ -31,8 +38,8 @@ export async function qaShot(page: Page, name: string): Promise<void> {
           tag: element.tagName.toLowerCase(),
           role: element.getAttribute('role'),
           text: words.replace(/\s+/g, ' ').trim().slice(0, 80),
-          x: Math.round(box.left + window.scrollX),
-          y: Math.round(box.top + window.scrollY),
+          x: Math.round(left),
+          y: Math.round(top),
           width: Math.round(box.width),
           height: Math.round(box.height),
         });

@@ -17,6 +17,20 @@ Before an external write, destructive local change, commit, push, or publication
 
 Do not guess unavailable tool names. A missing required capability ends as `blocked_missing_capability`. Ordinary local edits explicitly requested by the user do not need redundant confirmation.
 
+## When a Rule Blocks You
+
+1. Two rules cannot both hold, in one skill or across skills: stop. Name both rules and ask the user which one wins. Unattended: end `blocked_rule_conflict`, with both rules in the reason.
+2. A step is slow or in the way: do it, or ask the user to skip it. Speed is never a reason to skip a step on your own.
+3. A preview is approved only by a yes the user gives after seeing it. An earlier request, such as "build it and open a PR", starts the work. It never approves a preview.
+
+## Asking About a Bug
+
+Before you ask the user to decide about a bug (one you could not fix, or a choice such as shipping its test):
+
+1. Draw it with the `concept` skill: a bug row, with the bug's number. The canvas is private, so drawing needs no approval.
+2. Show QA's marked picture with it: `bug-<number>.png` in the QA run folder, with its red box on the problem. Never draw on a picture yourself.
+3. No canvas tools: show the marked pictures alone. A bug with no marked picture, or nothing to see on the screen: tell it as numbered steps.
+
 ## Connector Login Failures
 
 When a connector (MCP) call fails because of login or access (expired token, 401, 403, "not authenticated", "reconnect"):

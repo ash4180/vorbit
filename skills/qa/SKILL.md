@@ -67,7 +67,7 @@ This skill holds only what you cannot know: where things live, what the user wan
 Every check without `Needs human` runs as one Playwright test. Read `references/recording.md` first: it has the recording settings and the test file rules.
 
 1. Write each check's test from its plan lines: one `test.step` per plan step, and one assertion for each thing its `You should see:` names. The test checks no less than the plan says.
-2. Every test command goes through the queue: `python3 scripts/qa_queue.py run --key <repo>#<PR or branch> -- <command>`. It waits its turn and runs at low priority. Never start a browser test another way. A command can wait up to 60 minutes for its turn: where the host limits how long a command may run, start it in the background and wait for it. When the last command is done, run `python3 scripts/qa_queue.py done --key <the same key>`, then join the run's Playwright report as `references/recording.md` says.
+2. Every test command goes through the queue: `python3 scripts/qa_queue.py run --key <repo>#<PR or branch> -- <command>`. It waits its turn and runs at low priority. A test command is any command that starts a browser: a flow test, and also a script you write to measure something or find a cause. Never start a browser another way. A command can wait up to 60 minutes for its turn: where the host limits how long a command may run, start it in the background and wait for it. When the last command is done, run `python3 scripts/qa_queue.py done --key <the same key>`, then join the run's Playwright report as `references/recording.md` says.
 3. Each test command gets its own new folder in the run folder, `<run folder>/<name>/` (`batch1`, then `batch1-again`, never a name used before). Its screenshots, its Playwright report and its Playwright output (`--output <that folder>/pw`) go there, so a second run of a check never overwrites the first. Then collect the proof: `python3 scripts/collect_e2e_evidence.py --report <that folder>/results.json --dest <that folder> --batch <name>`.
 4. A test that is broken (it cannot find an element, a wait is too short, it checks the wrong thing) is fixed, at most twice per check. After that the check is `Not done`, cause `test`.
 5. Never fake a server answer, and never change app code to make a test pass.
@@ -81,14 +81,16 @@ Every check without `Needs human` runs as one Playwright test. Read `references/
 5. A check fails for a function bug or for one of the 6 main UX checks. The 6 quick UX checks become bugs that never block: the check stays `Passed`.
 6. Tag each bug `branch` or `old` by the pre-existing rule, and number the bugs once: this branch first, then old.
 7. Tell each bug as steps a person can follow, and name the step that shows it. Name its place on the screen too: pick the screenshot that shows it, search that screenshot's `.boxes.json` for the part's words, and note the part's `n`. Take the smallest part that holds the problem. When something is missing, take the part where it should be.
-8. An API speed target from the ticket is measured where the ticket says. With no target, record the times and pass no judgment.
+8. A speed target from the ticket, for an API or a screen, is measured where the ticket says. With no target, record the times and pass no judgment.
+9. A timed step failed: time the same action once more, with the element found by a test ID or a CSS selector. Fast then means the test was slow, not the app: fix the test (Step 3, item 4).
 
 ## Step 5: Fix (the user's own branch, attended only)
 
 1. Fix only bugs this branch caused. Write the failing test first, as the implement skill does.
 2. Test again only the checks the fix can change, with the same test files.
-3. At most 2 rounds. Then stop fixing: the bugs that remain go into the result.
-4. A bug this run fixed stays in the result, marked fixed.
+3. Commit each fix once its tests pass, as implement Step 7 says: the app code and any unit test written for it. Browser tests stay uncommitted. They are kept tests, and prepare-pr asks whether they ship.
+4. At most 2 rounds. Then stop fixing: the bugs that remain go into the result.
+5. A bug this run fixed stays in the result, marked fixed.
 
 ## Step 6: Result
 
@@ -109,7 +111,7 @@ Every check without `Needs human` runs as one Playwright test. Read `references/
 Give the result first, in the user's language and in plain words:
 
 1. The verdict line, then the counts: passed, failed, not done.
-2. Each bug under its number, with its steps and its marked picture. Say which ones block.
+2. Each bug under its number, with its steps and its marked picture. Say which ones block. Before you ask the user to decide about a bug, show it as the execution contract's "Asking About a Bug" says.
 3. The path of the review recording, and how long it is. The path of the Playwright report. When the user asks to open the report, run the `show-report` command of `references/recording.md`.
 4. What was not tested, and why.
 5. Unattended: every `Assumed:` line, then the path of `qa-result.json` as the last line.

@@ -421,19 +421,24 @@ def test_a_bad_manifest_makes_no_video(tmp_path):
     assert not out.exists()
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed")
-def test_qa_shot_does_not_save_the_password(tmp_path):
+def run_qa_shot(folder: Path, test_body: str) -> None:
+    """Runs one Playwright test that calls qaShot, with its files saved in `folder`."""
     cli = subprocess.run(
         ["node", "-p", "require.resolve('@playwright/test/cli')"], cwd=ROOT, capture_output=True, text=True,
     )
     if cli.returncode:
         pytest.skip("@playwright/test is needed")
     env = {**os.environ, "NODE_PATH": str(Path(cli.stdout.strip()).parents[2])}
-    shutil.copy(ROOT / "skills/qa/examples/qa-shot.ts", tmp_path)
-    (tmp_path / "password.spec.ts").write_text("""
-import { test, expect } from '@playwright/test';
-import { qaShot } from './qa-shot';
+    shutil.copy(ROOT / "skills/qa/examples/qa-shot.ts", folder)
+    (folder / "shot.spec.ts").write_text(
+        "import { test, expect } from '@playwright/test';\nimport { qaShot } from './qa-shot';\n" + test_body
+    )
+    subprocess.run(["node", cli.stdout.strip(), "test", "--reporter=list"], cwd=folder, env=env, check=True, timeout=60)
 
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed")
+def test_qa_shot_does_not_save_the_password(tmp_path):
+    run_qa_shot(tmp_path, """
 test('the password remains usable after a screenshot', async ({ page }) => {
   await page.setContent('<label for="pw">Password</label><input id="pw" type="password">');
   const password = page.getByLabel('Password');
@@ -443,12 +448,34 @@ test('the password remains usable after a screenshot', async ({ page }) => {
   await expect(password).toHaveValue('qa-test-secret');
 });
 """)
-    subprocess.run(["node", cli.stdout.strip(), "test", "--reporter=list"], cwd=tmp_path, env=env, check=True, timeout=60)
     boxes = (tmp_path / "login.boxes.json").read_text()
     assert "qa-test-secret" not in boxes
     assert any(part["tag"] == "input" for part in json.loads(boxes)["parts"])
     assert "Password" in boxes
     assert (tmp_path / "login.png").stat().st_size > 0
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed")
+def test_qa_shot_keeps_the_bar_under_a_long_list(tmp_path):
+    # A list of 1,505 rows scrolls inside the page. The rows out of view are not in the
+    # picture, so they must not use up the places the bar under the list needs.
+    run_qa_shot(tmp_path, """
+test('the bar under a long list is in the boxes file', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const rows = Array.from({ length: 1505 }, (_, i) =>
+    `<tr><td>Alert ${i}</td><td>Open</td><td><button>Ack</button></td></tr>`).join('');
+  await page.setContent(`<body style="margin:0;overflow:hidden">
+    <div style="height:100vh;display:flex;flex-direction:column">
+      <div style="flex:1;overflow:auto"><table>${rows}</table></div>
+      <div role="toolbar"><button>Clear 2 selected</button></div>
+    </div></body>`);
+  process.env.QA_OUT_DIR = process.cwd();
+  await qaShot(page, 'long-list');
+});
+""")
+    parts = json.loads((tmp_path / "long-list.boxes.json").read_text())["parts"]
+    assert any(part["text"] == "Clear 2 selected" for part in parts)
+    assert all(part["y"] < 720 for part in parts)
 
 
 # --- mark_bugs.py -----------------------------------------------------------------------------------
