@@ -102,7 +102,7 @@ For branches without design files, the skill still handles PR body generation an
    - **Returns 0** → already up to date. Report "Already synced with {base-branch}." Skip the rest of this phase.
    - **Returns N > 0** → continue to step 4.
 
-4. **Attempt the rebase:**
+4. **Attempt the rebase.** First note the current commit (`git rev-parse HEAD`). Phase 5 checks the QA result against it. Then:
    ```bash
    git rebase origin/{base-branch}
    ```
@@ -213,7 +213,14 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    ```
    Read ALL commits to understand the full scope of work. Group by type (feat, fix, refactor, chore). Ignore the "strip design files" commit — it's mechanical.
 
-3. **Generate PR body** using this template:
+3. **Get the QA result.** Run `python3 ../_shared/scripts/qa_result.py latest` (the script path is relative to this skill's folder). When Phase 2 rebased, add `--head <the commit noted before the rebase>`: a rebase brings in other people's changes, and QA does not owe those. It prints the newest finished QA run of this branch, and `changed_files`: the files that differ from the files QA tested.
+   - The app is as QA tested it when `fresh` is true, or when every file in `changed_files` is a test, a doc or a design file Phase 3 stripped. Then the `pr_text` file is the PR body's QA section. Use it unchanged. It starts with its own `## QA` heading.
+   - Any other changed file means the app changed after QA. So does a Phase 4 fix to app code after a rebase, which the list does not show. Name those files in the preview and ask: run `/vorbit:implement:qa --since <its commit>` first, or use the old result with one added line, `Tested before the last changes, on <short commit>.`
+   - Exit 3: there is no QA run. Say so in the preview, and write the `## Test plan` section in its place.
+
+4. **List the checks nobody tested.** When `{repo-root}/.vorbit/qa-plan.md` exists, run `python3 ../_shared/scripts/not_tested.py block --plan {repo-root}/.vorbit/qa-plan.md` (the script path is relative to this skill's folder). It prints every check without a Passed result. Put its output under `## Not tested yet`, unchanged, with both marker comments: the release plan reads it from the merged PR. On exit 1, quote the error in the preview and leave the section out.
+
+5. **Generate PR body** using this template:
 
    ```markdown
    ## Summary
@@ -231,19 +238,26 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    - Issue: [{issue-id}]({linear-issue-url})
    [- Parent epic: [{epic-id}]({epic-url}) {epic title} if applicable]
 
+   [The `pr_text` file of item 3, unchanged. It brings its own `## QA` heading]
+
    ## Test plan
+   [Only when item 3 found no QA run. Omit this section when there is a `## QA` section]
    - [ ] [AC 1 from Linear issue]
    - [ ] [AC 2]
    - [ ] ...
    [If no ACs found, ask user for test plan items]
+
+   ## Not tested yet
+   [The output of item 4]
+   [Omit this section if there is no qa-plan.md]
    ```
 
-4. **Generate PR title:**
+6. **Generate PR title:**
    - Format: `{type}: {Linear issue title} ({issue-id})`
    - Type from labels or commit prefixes (feat/fix/refactor)
    - Keep under 70 characters
 
-5. **Present for review — Use AskUserQuestion:**
+7. **Present for review — Use AskUserQuestion:**
    ```
    PR ready for review:
 

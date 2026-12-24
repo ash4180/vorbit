@@ -20,8 +20,6 @@ Every frame is 1280 by 760 px and has the same parts. Start from `examples/frame
 
 Your own words on one frame (chip, title, subtitle, tile titles and tile lines): 60 at most. Words inside the drawn design do not count.
 
-Set `data-cf-source` on the frame: the path of the screen source file, or `none` for a fresh idea with no code yet. See `screen-source.md`.
-
 Set `data-cf-kind` on the frame:
 
 - `today`: the real current state. The chip says "Today".
@@ -33,8 +31,10 @@ Set `data-cf-kind` on the frame:
 
 ## The drawing
 
-- Draw the design exactly as it would really look, in the place where the user meets it. Not a cut-out piece, not a wireframe, not a screenshot.
-- Inside the drawing, the design uses the product's own layout, components, colors and type, taken from the screen source file. The frame around it stays as in the example.
+- Show the design exactly as it would really look, in the place where the user meets it. Not a cut-out piece, not a wireframe.
+- A screen that exists in the app is never drawn by hand. The drawing holds a copy of the real screen, and an idea is that copy with a change. See `real-screen.md`.
+- The drawing is a window onto that copy. It shows the part the idea is about at real size, with the page around it. It shows the whole page, made smaller, only when the idea is about the layout of the whole page.
+- Only a fresh idea with no app yet is drawn by hand. The frame around the drawing stays as in the example.
 - Nothing of yours goes on the design: no labels, captions, badges, chips, callouts, arrows, numbered dots or extra outlines.
 - To show the part that differs, give it a tile with a close-up. Never mark it on the design.
 - One exception: a `bug` frame marks the wrong part of the screen at the bug step. See "A bug row".
@@ -71,7 +71,7 @@ Build a `loop` drawing like `examples/frame-motion.dc.html`:
 - One idea is one frame.
 - A row of ideas starts with a `today` frame. Then comes one frame per idea, in reading order.
 - Mark your pick with the `pick` kind. Never explain the pick in a paragraph.
-- A finding is the real screen, drawn clean. One problem per frame, or one problem per tile. A bug follows "A bug row".
+- A finding is the real screen, copied clean. One problem per frame, or one problem per tile. A bug follows "A bug row".
 - A reference from research is a `result` frame. Its drawing is the saved picture of that product. A reference with no picture stays out of the row.
 - A flow of 2 to 4 steps is one looping frame, not one frame per step.
 - A longer flow is cut into parts of 2 to 4 steps. One part is one looping frame. Put the parts side by side, in order, with the same chip. Start each title with its part: "Part 2 of 3". The step numbers go on from the part before.
@@ -106,4 +106,4 @@ Run the check before you publish, with the files of one row in reading order:
 
 A frame that fails is not published. Fix every `FAIL` line and run the check again. Never remove a `data-cf` slot to make the check pass. For a bug row it also prints a `BUGS drawn:` line with the bugs it sees. It refuses a bug frame with no `data-cf-bug-mark`. The bug red passes the color check only on a marked part.
 
-The check cannot see everything. It cannot click: on the canvas, press Play on a looping frame and click each card and the badge yourself. It compares colors, fonts, components and features with the screen source, but it cannot measure layout, and it cannot see a mark drawn on the design. It cannot see if a bug frame rests on its bug step, if the bug card names the wrong thing, or if the mark sits on the wrong part. Those rules are yours to keep.
+The check cannot see everything. It cannot click: on the canvas, press Play on a looping frame and click each card and the badge yourself. It cannot see if a drawing looks like the real product: compare the two pictures yourself, as `real-screen.md` says. It cannot see a mark drawn on the design. It cannot see if a bug frame rests on its bug step, if the bug card names the wrong thing, or if the mark sits on the wrong part. Those rules are yours to keep.

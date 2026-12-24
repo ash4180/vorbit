@@ -1,14 +1,13 @@
-"""The QA skills' helper scripts: E2E proof collection and the QA-mode suite choice."""
+"""The qa skill's helper scripts: E2E proof collection, the QA-mode suite choice, and the review recording."""
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
@@ -17,11 +16,9 @@ import pytest
 sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
-COLLECT = ROOT / "skills/qa-report/scripts/collect_e2e_evidence.py"
-SCAN = ROOT / "skills/qa-plan/scripts/regression_scan.py"
-REVIEW = ROOT / "skills/qa-report/scripts/review_recording.py"
-HUB = ROOT / "skills/qa-report/scripts/notion_hub.py"
-UPLOAD = ROOT / "skills/qa-report/scripts/notion_upload.py"
+COLLECT = ROOT / "skills/qa/scripts/collect_e2e_evidence.py"
+SCAN = ROOT / "skills/qa/scripts/regression_scan.py"
+REVIEW = ROOT / "skills/qa/scripts/review_recording.py"
 
 _spec = importlib.util.spec_from_file_location("review_recording", REVIEW)
 review_recording = importlib.util.module_from_spec(_spec)
@@ -424,71 +421,135 @@ def test_a_bad_manifest_makes_no_video(tmp_path):
     assert not out.exists()
 
 
-def find_hub(project: Path, remote: str | None, hubs: object | None, home: Path) -> tuple[int, dict]:
-    if remote:
-        subprocess.run(["git", "remote", "add", "origin", remote], cwd=project, check=True)
-    if hubs is not None:
-        (home / ".vorbit").mkdir()
-        (home / ".vorbit" / "qa-report-hubs.json").write_text(hubs if isinstance(hubs, str) else json.dumps(hubs))
-    done = subprocess.run([sys.executable, "-B", str(HUB), "--repo-dir", str(project)], capture_output=True, text=True)
-    return done.returncode, json.loads(done.stdout)
-
-
-@pytest.mark.parametrize("remote", [
-    "https://Acme-Dev@github.com/exampleorg/client.git",
-    "git@github.com-ash:ExampleOrg/Client.git",
-    "https://github.com/exampleorg/client/",
-])
-def test_every_clone_and_worktree_of_a_repo_finds_its_saved_hub(temp_project, temp_home, remote):
-    code, found = find_hub(temp_project, remote, {"exampleorg/client": "https://notion/hub", "other/repo": "https://notion/other"}, temp_home)
-    assert code == 0
-    assert (found["repo"], found["hub"]) == ("exampleorg/client", "https://notion/hub")
-
-
-@pytest.mark.parametrize("remote,hubs", [
-    ("https://github.com/other/app.git", {"exampleorg/client": "https://notion/hub"}),
-    ("https://github.com/exampleorg/client.git", None),
-    (None, {"exampleorg/client": "https://notion/hub"}),
-])
-def test_a_repo_without_a_saved_hub_gets_none(temp_project, temp_home, remote, hubs):
-    code, found = find_hub(temp_project, remote, hubs, temp_home)
-    assert (code, found["hub"]) == (0, None)
-
-
-@pytest.mark.parametrize("hubs", ["{not json", '["https://notion/hub"]', '{"exampleorg/client": 3}'])
-def test_a_broken_hub_list_is_reported_not_skipped(temp_project, temp_home, hubs):
-    code, found = find_hub(temp_project, "https://github.com/exampleorg/client.git", hubs, temp_home)
-    assert code == 1
-    assert found["hub"] is None and found["error"]
-
-
-def test_upload_sends_the_type_the_upload_was_created_with(tmp_path):
-    # Notion creates .mp4 uploads as application/mp4 and refuses any other type on send.
-    received: dict = {}
-
-    class FakeNotion(BaseHTTPRequestHandler):
-        def do_POST(self):
-            received["auth"] = self.headers["Authorization"]
-            received["body"] = self.rfile.read(int(self.headers["Content-Length"]))
-            reply = json.dumps({"status": "uploaded"}).encode()
-            self.send_response(200)
-            self.send_header("Content-Length", str(len(reply)))
-            self.end_headers()
-            self.wfile.write(reply)
-
-        def log_message(self, *args):
-            pass
-
-    server = HTTPServer(("127.0.0.1", 0), FakeNotion)
-    threading.Thread(target=server.handle_request, daemon=True).start()
-    video = tmp_path / "review.mp4"
-    video.write_bytes(b"movie")
-    done = subprocess.run(
-        [sys.executable, "-B", str(UPLOAD), "--url", f"http://127.0.0.1:{server.server_port}/send",
-         "--auth", "Bearer t", "--content-type", "application/mp4", "--file", str(video)],
-        capture_output=True, text=True,
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed")
+def test_qa_shot_does_not_save_the_password(tmp_path):
+    cli = subprocess.run(
+        ["node", "-p", "require.resolve('@playwright/test/cli')"], cwd=ROOT, capture_output=True, text=True,
     )
-    server.server_close()
-    assert done.returncode == 0, done.stdout
-    assert received["auth"] == "Bearer t"
-    assert b"Content-Type: application/mp4\r\n\r\nmovie" in received["body"]
+    if cli.returncode:
+        pytest.skip("@playwright/test is needed")
+    env = {**os.environ, "NODE_PATH": str(Path(cli.stdout.strip()).parents[2])}
+    shutil.copy(ROOT / "skills/qa/examples/qa-shot.ts", tmp_path)
+    (tmp_path / "password.spec.ts").write_text("""
+import { test, expect } from '@playwright/test';
+import { qaShot } from './qa-shot';
+
+test('the password remains usable after a screenshot', async ({ page }) => {
+  await page.setContent('<label for="pw">Password</label><input id="pw" type="password">');
+  const password = page.getByLabel('Password');
+  await password.fill('qa-test-secret');
+  process.env.QA_OUT_DIR = process.cwd();
+  await qaShot(page, 'login');
+  await expect(password).toHaveValue('qa-test-secret');
+});
+""")
+    subprocess.run(["node", cli.stdout.strip(), "test", "--reporter=list"], cwd=tmp_path, env=env, check=True, timeout=60)
+    boxes = (tmp_path / "login.boxes.json").read_text()
+    assert "qa-test-secret" not in boxes
+    assert any(part["tag"] == "input" for part in json.loads(boxes)["parts"])
+    assert "Password" in boxes
+    assert (tmp_path / "login.png").stat().st_size > 0
+
+
+# --- mark_bugs.py -----------------------------------------------------------------------------------
+
+MARK = ROOT / "skills/qa/scripts/mark_bugs.py"
+PAGE, RED = (244, 243, 238), (214, 48, 49)
+needs_pillow = pytest.mark.skipif(importlib.util.find_spec("PIL") is None, reason="Pillow is needed")
+
+
+def page_shot(folder: Path, size: tuple[int, int], parts: list[dict], scale: int = 1) -> None:
+    """What qaShot leaves: the picture of the page and the place of each part."""
+    from PIL import Image
+    Image.new("RGB", size, PAGE).save(folder / "QA1-2-saved.png")
+    numbered = [{"n": index, "tag": "p", "role": None, "text": "Saved", **part} for index, part in enumerate(parts)]
+    (folder / "QA1-2-saved.boxes.json").write_text(json.dumps({"scale": scale, "parts": numbered}))
+
+
+def run_mark(run: Path, bugs: list[dict]) -> subprocess.CompletedProcess:
+    draft = run / "draft.json"
+    draft.write_text(json.dumps({"bugs": bugs}))
+    return subprocess.run([sys.executable, "-B", str(MARK), "--run", str(run), "--draft", str(draft)], capture_output=True, text=True)
+
+
+def marked(run: Path, number: int = 1):
+    from PIL import Image
+    return Image.open(run / f"bug-{number}.png").convert("RGB")
+
+
+def red_rows(image, left: int, right: int) -> list[int]:
+    return [y for y in range(image.height) if any(image.getpixel((x, y)) == RED for x in range(left, right))]
+
+
+@needs_pillow
+@pytest.mark.parametrize("scale", [1, 2])
+def test_the_box_is_drawn_around_the_part_the_boxes_file_names(tmp_path, scale):
+    page_shot(tmp_path, (400 * scale, 300 * scale), [{"x": 0, "y": 0, "width": 400, "height": 300},
+                                                     {"x": 100, "y": 120, "width": 80, "height": 40}], scale)
+
+    done = run_mark(tmp_path, [{"number": 1, "screenshot": "QA1-2-saved.png", "box": 1}])
+
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == str(tmp_path.resolve() / "bug-1.png")
+    image = marked(tmp_path)
+    assert image.size == (400 * scale, 300 * scale)
+    assert image.getpixel((94 * scale, 140 * scale)) == RED, "the left line sits just outside the part"
+    assert image.getpixel((186 * scale - 1, 140 * scale)) == RED, "and so does the right line"
+    assert image.getpixel((140 * scale, 140 * scale)) == PAGE, "the part itself stays as it was"
+    assert image.getpixel((300 * scale, 250 * scale)) == PAGE, "nothing is drawn far from the part"
+    assert min(red_rows(image, 94 * scale, 186 * scale)) < 110 * scale, "the label sits on top of the box"
+
+
+@needs_pillow
+def test_the_label_goes_under_a_box_at_the_top_so_it_never_covers_the_bug(tmp_path):
+    page_shot(tmp_path, (400, 300), [{"x": 100, "y": 0, "width": 80, "height": 40}])
+
+    assert run_mark(tmp_path, [{"number": 1, "screenshot": "QA1-2-saved.png", "box": 0}]).returncode == 0
+
+    image = marked(tmp_path)
+    assert image.getpixel((140, 20)) == PAGE
+    assert max(red_rows(image, 94, 186)) > 55, "the label is under the box"
+
+
+@needs_pillow
+def test_a_tall_page_is_cut_to_the_screen_around_the_box(tmp_path):
+    page_shot(tmp_path, (400, 3000), [{"x": 100, "y": 2000, "width": 80, "height": 40}])
+
+    assert run_mark(tmp_path, [{"number": 1, "screenshot": "QA1-2-saved.png", "box": 0}]).returncode == 0
+
+    image = marked(tmp_path)
+    assert image.size == (400, 720)
+    rows = red_rows(image, 94, 186)
+    assert rows and 250 < min(rows) and max(rows) < 470, "the box is in the middle of the cut picture"
+
+
+@needs_pillow
+def test_each_bug_gets_its_own_picture_and_a_bug_without_a_box_gets_none(tmp_path):
+    page_shot(tmp_path, (400, 300), [{"x": 100, "y": 120, "width": 80, "height": 40}])
+
+    done = run_mark(tmp_path, [
+        {"number": 1, "screenshot": "QA1-2-saved.png", "box": 0},
+        {"number": 2, "title": "Two unit tests fail"},
+        {"number": 3, "screenshot": "QA1-2-saved.png", "box": 0},
+    ])
+
+    assert done.returncode == 0, done.stderr
+    assert sorted(path.name for path in tmp_path.glob("bug-*.png")) == ["bug-1.png", "bug-3.png"]
+
+
+@needs_pillow
+@pytest.mark.parametrize("bug, problem", [
+    ({"number": 1, "screenshot": "QA1-2-saved.png", "box": 7}, "box must be the `n` of one part"),
+    ({"number": 1, "screenshot": "QA1-2-saved.png", "box": "the message"}, "box must be the `n` of one part"),
+    ({"number": 1, "screenshot": "plain.png", "box": 0}, "Take the screenshot with qaShot"),
+    ({"number": "one", "screenshot": "QA1-2-saved.png", "box": 0}, "needs a whole number"),
+])
+def test_a_box_that_cannot_be_found_draws_nothing(tmp_path, bug, problem):
+    page_shot(tmp_path, (400, 300), [{"x": 100, "y": 120, "width": 80, "height": 40}])
+    (tmp_path / "plain.png").write_bytes((tmp_path / "QA1-2-saved.png").read_bytes())
+
+    done = run_mark(tmp_path, [bug])
+
+    assert done.returncode == 2
+    assert problem in done.stderr
+    assert not list(tmp_path.glob("bug-*.png"))

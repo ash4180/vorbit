@@ -29,7 +29,7 @@ Detailed pipeline specs live in `references/` within this skill's directory. Glo
 2. Read `.claude/review-rules.md` if it exists — learnable rules from previous reviews
 3. Determine mode from input (see Mode Detection)
 
-When QA is requested alongside code review, use the qa-report workflow for execution and evidence. Review findings and a green static/test run never mark manual QA checks passed. Report code-review findings separately from QA readiness; keep human-only checks pending and link the QA report's screen recordings.
+When QA is requested alongside code review, run the `qa` skill after the review. Review findings and a green static/test run never mark a QA check passed. Report code-review findings separately from the QA result; keep human-only checks pending and give the path of the QA review recording.
 
 ---
 
@@ -146,7 +146,7 @@ Apply the approved fixes directly, re-run the relevant checks, and report what w
 ```
 Done. Fixed X issues across Y files.
 
-Run `/vorbit:implement:qa-plan` when ready.
+Run `/vorbit:implement:qa` when ready.
 ```
 
 ---

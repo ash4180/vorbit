@@ -189,7 +189,7 @@ Do not create a generic `memory.md`. Record durable decisions only in an existin
 - Page check: the out-of-scope items left unchanged (file and line, what it is, the shared component). Ask whether to fix them.
 - Screen check: the not-drawn items and the `boards-needed.md` path, when any remain.
 - Worker ID, requested model and verified model when available, parent review result, and evidence folder
-- Next: `$vorbit-qa-plan` to build or refresh the test plan (run by a person or the agent)
+- Next, in this order: `$vorbit-code-review`, then `$vorbit-qa` (it plans and runs the browser checks), then `$vorbit-prepare-pr` (it puts the QA result in the PR). When the user asked for this chain up front, run the review and the QA without stopping. prepare-pr always waits for the user.
 
 ## Quick Mode
 

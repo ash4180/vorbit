@@ -46,6 +46,8 @@ TEXT_SLOTS = ("chip", "title", "subtitle", "tile-title", "tile-line")
 PICTURE_SLOTS = ("drawing", "tile-picture")
 MOTIONS = ("loop", "none")
 NO_SOURCE = "none"
+# The copy of a real screen, made by screen_copy.mjs. Its words are the product's, so no word limit counts them.
+COPIED_SCREEN = "copied-screen"
 
 MAX_CHIP_WORDS = 3
 MAX_TITLE_WORDS = 8
@@ -221,7 +223,7 @@ class FrameReader(HTMLParser):
             frame.design.add_element(values)
         self._note_control(tag, values)
         if push:
-            self.stack.append((tag, slot))
+            self.stack.append((tag, COPIED_SCREEN if "data-cf-screen" in values else slot))
 
     def _note_control(self, tag: str, values: dict[str, str]) -> None:
         frame = self.frame
@@ -268,10 +270,9 @@ class FrameReader(HTMLParser):
             frame.controls[-1].label = " ".join(data.split())
         if self._inside("loop-badge"):
             return
-        if self._on_design():
-            frame.design.texts.append(data)
         if self._inside("drawing"):
-            frame.drawing_texts.append(data)
+            if not self._inside(COPIED_SCREEN):
+                frame.drawing_texts.append(data)
             return
         if self._inside("tile-picture", "prototype"):
             return
@@ -303,7 +304,7 @@ def read_frame(source: str) -> Frame:
     return reader.frame
 
 
-def _check_source(frame: Frame, folder: Path | None, must_keep_features: bool) -> list[str]:
+def _check_source(frame: Frame, folder: Path | None) -> list[str]:
     if frame.source is None or not frame.source.strip():
         return [
             "the root must say data-cf-source: the path of the screen source file, "
@@ -314,7 +315,7 @@ def _check_source(frame: Frame, folder: Path | None, must_keep_features: bool) -
     sheet, problems = load_sheet((folder or Path.cwd()) / frame.source)
     if sheet is None:
         return problems
-    return check_sheet(sheet) + check_design(sheet, frame.design, must_keep_features)
+    return check_sheet(sheet) + check_design(sheet, frame.design)
 
 
 def _check_motion(frame: Frame, lowered: str) -> list[str]:
@@ -573,8 +574,9 @@ def check_frame(source: str, folder: Path | None = None) -> list[str]:
         problems.append(
             f"{frame.broken_tags} tags are not closed, or are closed twice. The layout will break."
         )
-    must_keep = frame.root == "frame" and frame.kind == "today"
-    return problems + _check_source(frame, folder, must_keep)
+    if frame.root == "prototype":
+        problems += _check_source(frame, folder)
+    return problems
 
 
 def check_row(frames: list[Frame]) -> list[str]:
@@ -678,7 +680,7 @@ def main(argv: list[str]) -> int:
         print(f"BUGS drawn: {count} Check them against the count line of the report.")
     if concept and not loops:
         print("NOTE no frame loops. A flow, an interaction or a change of state needs a looping demo.")
-    if any(frame.source == NO_SOURCE for frame in frames):
+    if any(frame.root == "prototype" and frame.source == NO_SOURCE for frame in frames):
         print('NOTE a file says data-cf-source="none". That is right only when no code for this screen exists.')
     return 0
 

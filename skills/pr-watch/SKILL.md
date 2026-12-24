@@ -1,6 +1,6 @@
 ---
 name: pr-watch
-description: Use when the user gives a teammate's pull request and asks to review it, QA it, comment on it, watch it for new pushes, and approve it. It reviews the PR diff, runs the QA flows in a browser, explains each problem as a short numbered story, draws the bugs on a canvas when someone is watching, posts one plain comment with a link per frame (or screenshots), and watches the PR on a timer, re-testing each new push. When the PR is clean it hands the PR to the user to approve, with the QA review recording (it approves itself only when told to), then saves a Slack draft reply. It never pushes to the author's branch. Requires the GitHub CLI and a PR URL, plus the Orca CLI for screenshots; do not use for your own PR (use prepare-pr), a review only (use review), QA only (use qa-report), or fixing the code.
+description: Use when the user gives a teammate's pull request and asks to review it, QA it, comment on it, watch it for new pushes, and approve it. It reviews the PR diff, runs the QA flows in a browser, explains each problem as a short numbered story, draws the bugs on a canvas when someone is watching, posts one plain comment with a link per frame (or screenshots), and watches the PR on a timer, re-testing each new push. When the PR is clean it hands the PR to the user to approve, with the QA review recording (it approves itself only when told to), then saves a Slack draft reply. It never pushes to the author's branch. Requires the GitHub CLI and a PR URL, plus the Orca CLI for screenshots; do not use for your own PR (use prepare-pr), a review only (use review), QA only (use qa), or fixing the code.
 ---
 
 # PR Watch Skill
@@ -55,22 +55,21 @@ A stopped monitor file is history. Ask before you start a new watch on the same 
 
 ## Step 3: QA
 
-1. Run the `qa-plan` skill in its unattended mode. It asks no questions and writes `Assumed:` lines. Tell it the source: the ticket's acceptance criteria and the PR diff. Each flow is something a person can click. Use plain words and name the data each flow needs. Missing data is a TBD with an owner.
-2. Find a free port with `python3 scripts/dev_port.py free`. Read the project's dev script and README. Find the start command and the base port. Pass `--first <base> --last <base+10>`. Start the app from the PR worktree on the free port. Use the project's own port option.
-3. No port free? Run `python3 scripts/dev_port.py owners`. List each port's folder, branch, and PR state. Stop a server only with `python3 scripts/dev_port.py stop <port>`. It refuses unless that PR is merged. Never stop any other server. Ask the user.
-4. Run the `qa-report` skill. It signs in with the test account. It re-seeds an old saved login. It uses one browser runner subagent: prepare, save the session file, then resume that same agent. It records one video and one screenshot per flow. It checks the console after each flow. It also makes one review recording of the whole run. Do not run the flows in this session.
-5. Check the evidence yourself. Open the screenshots of every failed flow. Open one passed flow too. Do not trust the runner's labels alone.
-6. Flows that could not run for lack of data stay "Not done". The user's request authorizes this QA run. Make test data only on local or DEV. Name it `QA <date> <what>`. Log it. Delete it at the end.
-7. Tag QA problems the same way as review findings. Search Linear and Slack for each pre-existing one.
-8. Find the review recording in the report's `Watch the whole run` line. If qa-report could not make it, note why. The per-flow clips still work.
-9. Run `python3 scripts/pr_state.py mark <N> reviewed <commit you tested>`. Review and QA are then both done for that commit.
+1. Find a free port with `python3 scripts/dev_port.py free`. Read the project's dev script and README. Find the start command and the base port. Pass `--first <base> --last <base+10>`. The `qa` skill starts the app from the PR worktree on that port.
+2. No port free? Run `python3 scripts/dev_port.py owners`. List each port's folder, branch, and PR state. Stop a server only with `python3 scripts/dev_port.py stop <port>`. It refuses unless that PR is merged. Never stop any other server. Ask the user.
+3. Run the `qa` skill with the PR number. Tell it the port and that this is a teammate's PR. It writes the plan from the ticket's acceptance criteria and the PR diff, and shows it. It runs each flow as a recorded Playwright test and judges it against the ticket and the 12 UX checks. It never changes the author's code and posts nothing. On a wake-up, or with `Auto-comment`, call it unattended: it then asks nothing and writes `Assumed:` lines.
+4. Read its result file, `qa-result.json` in the run folder it names. Check the evidence yourself. Open the screenshots of every failed check. Open one passed check too.
+5. Checks that could not run stay "Not done", with the cause the result file gives.
+6. Its bugs are already tagged `branch` or `old`. Search Linear and Slack for each old one.
+7. The review recording is `review.mp4` in the run folder. If it is missing, note why. The per-check clips still work.
+8. Run `python3 scripts/pr_state.py mark <N> reviewed <commit you tested>`. Review and QA are then both done for that commit.
 
 ## Step 4: Explain to the user
 
 Do this before any question about the findings.
 
 1. Merge the review and QA findings, drop duplicates, and number the bugs once per the pre-existing rule. These numbers replace the ones in the review and QA reports. Give the result first: the count line. Say how many flows passed and how many were not done.
-2. Give the path of the review recording and how long it is. The user can watch it to decide. With no recording, give the report path.
+2. Give the path of the review recording and how long it is. The user can watch it to decide. With no recording, give the run folder.
 3. For bugs the reader can see on screen, draw one findings row with the `concept` skill first: bug frames, each with a compare frame when the right state helps, then old-bug frames. Give each frame its Bug number. A compare frame shares its bug's number and is never counted. A check that works never gets a frame. Skip the row when no one is watching (an `Auto-comment` run or a wake-up), or when no canvas tools exist.
 4. Tell each bug as a numbered story under its Bug number. "To see it:", then numbered steps. Each step says what the person does and what they see. Use the same steps as the frame's cards. The bug step says "Step N: you see X. It should be Y.", with the real values. End with "The bug is step N." Say when it does not happen.
 5. Say how big it is and what the fix is.
@@ -85,7 +84,7 @@ Do this before any question about the findings.
 4. With a findings row from Step 4, the comment gets one canvas link per frame. Add no pictures or GIFs.
 5. With a findings row, before you post, ask the user to share the canvas with the author. It is private, and you cannot share it. Run `python3 scripts/pr_state.py set-status <N> waiting_for_user "share the canvas"`. Wait for "shared".
 6. With a findings row, check that `head_sha` from `python3 scripts/pr_state.py context <N>` equals the commit you tested. If not, post nothing: review and test the new commit from Step 2. Then run `gh pr comment <N> --body-file <comment file>`.
-7. With no findings row, pick two screenshots from the run evidence folder. The before shows the problem. The after shows the same screen where it works. Never fake an after picture. Run `python3 scripts/comment_with_images.py --pr <N> --images <files> --body-file <comment file> --expect-head <commit>`. It uploads in the Orca browser. It posts once. It checks that each image loaded.
+7. With no findings row, the pictures are the marked pictures of the open bugs: `marked` in the result file, one per bug, in bug order. Each has a red box and the bug's number on the place of the bug. A bug's `before` picture, when the result has one, comes right after its marked picture. Never draw on a picture yourself. Run `python3 scripts/comment_with_images.py --pr <N> --images <files> --body-file <comment file> --expect-head <commit>`. It uploads in the Orca browser. It posts once. It checks that each image loaded.
 8. Exit code 3 means GitHub needs a sign-in. Ask the user to sign in once in the Orca browser tab. Wait for "done". Run it again.
 9. Once the comment is posted, run `mark <N> commented <commit>`. Add the comment link to the Notes in the monitor file. On exit 7 the comment is posted but an image is broken. Tell the user, with the link. Never post a second comment.
 
@@ -116,4 +115,4 @@ End each run with one terminal status from the execution contract.
 - `needs_input`: waiting for a go, a sign-in, a worktree, or your approval.
 - `blocked_missing_capability`: a required tool is missing.
 
-Say what you did and what you did not do. Say what comes next. Give the PR link and the evidence folder. Add the comment link and the recording path if there are any.
+Say what you did and what you did not do. Say what comes next. Give the PR link and the QA run folder. Add the comment link and the recording path if there are any.

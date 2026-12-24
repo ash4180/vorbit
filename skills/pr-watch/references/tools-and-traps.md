@@ -10,8 +10,8 @@ Read before Step 1.
 | `orca` (Orca CLI) | Browser upload of screenshots, when the comment has no canvas links | Stop Step 5. Say Orca is needed. Do not post text without the pictures. |
 | Linear connector | Read the ticket | Stop Step 1.4. Follow the execution contract's connector login rule. |
 | Slack connector | Read the thread, save a draft | Skip Slack. Give the draft text to the user. |
-| Browser runner | QA flows | qa-report marks those flows Not done. |
-| `ffmpeg` and Pillow | qa-report's review recording | qa-report says which is missing. Point to the per-flow clips. |
+| Playwright | QA flows | The `qa` skill marks those flows Not done. |
+| `ffmpeg` and Pillow | The QA review recording | The `qa` skill says which is missing. Point to the per-flow clips. |
 
 Do not use another route for a missing tool. Do not guess a tool name. Inspect the connector's current schema first.
 
