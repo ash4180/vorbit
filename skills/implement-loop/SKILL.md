@@ -117,10 +117,11 @@ For the current `queue[currentIndex]` item, or the parent when the queue is empt
 
 Only after the parent accepts the worker's result, every current-item AC passes, and relevant tests pass:
 
-1. Report completion, changed files, and verification evidence in the current session.
-2. Spec task: set its `**Status:**` line to `done`. Linear sub-issue: move it to the team's Done/Completed state.
-3. Add its ID to `completedIssueIds`, increment `currentIndex`, clear failure tracking and `workerSessionFile`, refresh the baseline after the status-only update, and write state atomically. Preserve worker evidence.
-4. Continue with the next item.
+1. Commit the item's reviewed files, as implement Step 7 says.
+2. Report completion, changed files, the commit, and verification evidence in the current session.
+3. Spec task: set its `**Status:**` line to `done`. Linear sub-issue: move it to the team's Done/Completed state.
+4. Add its ID to `completedIssueIds`, increment `currentIndex`, clear failure tracking and `workerSessionFile`, refresh the baseline after the status-only update, and write state atomically. Preserve worker evidence.
+5. Continue with the next item.
 
 ### Incomplete or Failed Current Item
 

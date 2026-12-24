@@ -28,7 +28,11 @@ For branches without design files, the skill still handles PR body generation an
    - No match → **Use plain-text chat questions**: ask for the Linear issue ID, or skip Linear integration
 
 3. **Check git and publication capabilities before any mutation:**
-   - Require a clean working tree. If not clean, stop; never discard work.
+   - Uncommitted files (`git status --porcelain`): never discard one, and never commit one without the user's yes.
+     1. Run `python3 ../references/scripts/qa_result.py latest`. The `kept_tests` in its `result` file are browser tests QA kept for bugs it found.
+     2. For each kept test, show the bug it tests first, as the execution contract's "Asking About a Bug" says. Then ask: ship it in this PR, or move it to `kept-tests/` in the QA run folder.
+     3. Each other uncommitted file: ask whether to commit it, or to stop so the user can deal with it.
+     4. Ask all of it in one batch. That yes covers these commits. Commit what the user picked (a kept test as `test: keep the browser test for Bug <number>`), move what they chose to move, and stop when they chose to stop. Then the working tree is clean.
    - Verify `origin` and the selected base exist.
    - Verify `gh` is installed and authenticated (`gh auth status`). If not, stop before rebase, deletion, or commit.
    - If Linear integration is selected, verify its read/update operations now. A missing optional Linear connection may be skipped only with user approval.
@@ -62,7 +66,7 @@ For branches without design files, the skill still handles PR body generation an
      2. I'll clean up manually — stop the skill, I'll re-run after
      3. Show the full agent report
      ```
-   - **Option 1** → Edit each listed file, remove only the lines the agent flagged, then `git commit -m "chore: strip redundant comments"` (no AI attribution). Re-run the agent once to confirm clean; if findings remain, re-ask. Continue when clean.
+   - **Option 1** → Edit each listed file, remove only the lines the agent flagged, then `git commit -m "chore: strip redundant comments"`. Re-run the agent once to confirm clean; if findings remain, re-ask. Continue when clean.
    - **Option 2** → **STOP**: "Skill stopped. Clean up the listed comments and re-run `/prepare-pr`."
    - **Option 3** → Print the full report, then re-ask.
 
@@ -70,14 +74,14 @@ For branches without design files, the skill still handles PR body generation an
    - If blocking review findings remain, stop. Preparing a PR is not a way to bypass verification.
    - Do not run tests here. Phase 4 runs the full CI checks after the rebase, on the code that will be pushed.
 
-8. **Show one mutation preview and get approval:**
+7. **Show one mutation preview and get approval:**
    - Base and rebase strategy
    - Whether a force-with-lease push may be needed
    - Exact design files/directories proposed for removal
    - Planned mechanical commits
    - The local CI checks Phase 4 will run (from `scripts/local_ci_plan.py`) and a rough time
    - GitHub PR and optional Linear mutations
-   - Do not begin Phase 2 until the user approves this plan.
+   - Do not begin Phase 2 until the user approves this plan. A request to open a PR made before this preview, in the first message or passed on by another skill, started this skill. It does not approve this plan.
 
 **Output**: Capabilities verified, branch clean, and mutation plan approved
 
@@ -153,7 +157,7 @@ For branches without design files, the skill still handles PR body generation an
    ```
    Only remove the issue-specific directory. If other issue directories exist under `designs/`, leave them — they belong to other features. Never remove `designs/library/` — that's the shared template directory (gitignored), not feature-specific.
 
-5. **Commit the stripping** as a NEW commit — never amend an existing commit. This is a mechanical commit, do NOT add `Co-Authored-By` or any AI attribution:
+5. **Commit the stripping** as a NEW commit — never amend an existing commit:
    ```bash
    git commit -m "chore: strip design files before merge"
    ```
@@ -184,12 +188,13 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
 3. **Run `setup` steps only when the tools are missing** (for example no `node_modules`). Do not reinstall on every run.
 4. **Run every `check` step** in the listed order, from its `working_directory`. Keep going after a failure, so one run shows every problem, like CI.
    - Replace any CI expression a step's notes name before running it.
+   - Run each step with `TZ=UTC`, unless the workflow sets `TZ`. GitHub's runners use UTC, and a date test can fail only in the local time zone.
    - A step that cannot run locally (needs a secret, a service, or a Linux-only tool) is `not run locally` with the reason, never `passed`.
    - Stop any background process a step started (for example a preview server) when the step ends.
    - Record each step as passed, failed (with its first error lines), or not run locally.
 5. **All passed → continue to Phase 5.**
 6. **Any failed → fix before the PR; never push a branch that fails locally.** Show the failed steps, one line each with the first error, then ask:
-   1. Fix now: fix the cause in code, never by disabling, skipping, or loosening the check. Show the diff, commit after approval as `fix: {what failed}` without AI attribution, then re-run every `check` step. Repeat until all pass.
+   1. Fix now: fix the cause in code, never by disabling, skipping, or loosening the check. Show the diff, commit after approval as `fix: {what failed}`, then re-run every `check` step. Repeat until all pass.
    2. Stop: "PR not created. Fix the failing checks and run again."
    A failure this branch did not cause (the same step also fails on `origin/{base-branch}`) still turns CI red. Say so, and ask whether to fix it here or stop. Open the PR over it only when the user explicitly says to.
 7. **Report** one line per step: name, result, time.
@@ -270,6 +275,8 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    Edit anything? Or say "go" to create.
    ```
    The user can modify the title, body, add Jam links, screenshots, or approve as-is.
+   - Show the body with every line the host adds at the end, such as "Generated with Claude Code", so the user approves the final text.
+   - A yes to the Phase 1 plan does not approve the title and body. Wait for a yes to this preview.
 
 **Output**: Approved PR title and body
 
@@ -283,7 +290,7 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    ```
    If Phase 2 rebased an already-published branch, use `git push --force-with-lease` instead. Never use plain `--force` — it silently overwrites a teammate's work if they pushed to the branch since your last fetch. Never push directly to `main` or `dev`.
 
-2. **Create the PR** — use the approved body exactly as the user approved it. Do NOT append `🤖 Generated with Claude Code` or `Co-Authored-By` footers:
+2. **Create the PR** — use the approved body exactly as the user approved it:
    ```bash
    gh pr create --base {base-branch} --title "{title}" --body "$(cat <<'EOF'
    {approved body}

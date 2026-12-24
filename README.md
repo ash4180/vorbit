@@ -42,15 +42,15 @@ Run them in this order, or pick the one you need.
 |---|---|
 | `/vorbit:implement:epic` | Turns the PRD into an ordered task plan. |
 | `/vorbit:ticket` | Posts one short Linear ticket per story. |
-| `/vorbit:implement:implement` | Writes the code test first, one task at a time. Add `--loop` for the whole plan. |
+| `/vorbit:implement:implement` | Writes the code test first, one task at a time. Commits each task after review. Add `--loop` for the whole plan. |
 | `/vorbit:implement:code-review` | Reviews the code without changing it. Findings come ranked by severity. |
 
 ### Test and ship
 
 | Command | What it does |
 |---|---|
-| `/vorbit:implement:qa` | Plans the browser checks, runs and records each one, and writes the result for the pull request. |
-| `/vorbit:implement:prepare-pr` | Runs the checks locally, pushes, and opens the pull request. |
+| `/vorbit:implement:qa` | Plans the browser checks, runs and records each one, and writes the result for the pull request. Commits its own fixes. The tests it keeps wait for prepare-pr. |
+| `/vorbit:implement:prepare-pr` | Asks about files left uncommitted, then shows you the plan and the PR text. Runs the checks locally, pushes, and opens the pull request after your yes. |
 | `/vorbit:implement:tutorial` | Writes the how-to for the people who use the feature. |
 
 ### Any time
@@ -73,6 +73,12 @@ In Codex or Gemini, call the matching `$vorbit-*` skill. Or describe what you wa
 4. The next skill in the chain reads them.
 
 Details: [docs/spec-files.md](docs/spec-files.md).
+
+## When a skill needs you
+
+1. Two rules clash, or a rule blocks a step: the skill stops and asks you.
+2. A preview, such as the PR text, needs your yes after you see it. Asking for a PR at the start is not that yes.
+3. Before you decide about a bug, you see it: a concept frame, and QA's picture with a red box on the problem.
 
 ## Contributing
 

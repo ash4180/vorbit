@@ -160,6 +160,7 @@ Follow the parent review in `references/task-worker.md`: inspect the actual diff
 
 ## Step 7: On Task Completion
 
+- Parent only, first: commit the task's reviewed files as one commit. Do not push. Add each file by name, never all files at once. Message: `<type>: <what changed> (<task or issue ID>)`. A file that also holds the user's own changes from before the task: ask before you commit it. On `main`, `dev` or `demo`: do not commit, ask.
 - Parent only: for a spec task, set its `**Status:**` line to `done` after Step 6.5 accepts its ACs and tests. The story is complete only when all of its tasks are `done`; suggest `/vorbit:ticket` to refresh the Linear summaries.
 - Linear: keep the implementation parent "In Progress" until a PR exists. Implementation sub-issues may move to "Done" after their own ACs and tests pass.
 - Report changed files, verification evidence, and remaining release steps in the current session.
@@ -171,7 +172,7 @@ Do not create a generic `memory.md`. Record durable decisions only in an existin
 ## Step 9: Report
 
 - What was implemented
-- Files changed
+- Files changed, and the commit
 - Tests added/updated
 - Page check: the out-of-scope items left unchanged (file and line, what it is, the shared component). Ask whether to fix them.
 - Worker ID, requested model and verified model when available, parent review result, and evidence folder
