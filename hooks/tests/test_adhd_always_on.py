@@ -46,6 +46,18 @@ def test_injects_ruleset_with_flag(tmp_path):
     assert exit_code == 0
     assert "ADHD MODE ACTIVE (always-on)" in stdout
     assert "Lead with the next action" in stdout
+    assert "For this reader the first line is the result" in stdout
+
+
+def test_output_is_short_enough_to_be_shown_in_full(tmp_path):
+    """Claude Code cuts hook output above 10,000 characters down to its first
+    2,000, so the reader's rules at the end are never seen. 9,500 leaves room
+    for longer install paths."""
+    (tmp_path / FLAG_NAME).touch()
+    _, stdout, _ = run_sh(
+        SCRIPTS["adhd_always_on"], env_overrides={"CLAUDE_CONFIG_DIR": tmp_path}
+    )
+    assert len(stdout) <= 9500, f"{len(stdout)} characters; the limit is 10,000"
 
 
 def test_strips_frontmatter(tmp_path):

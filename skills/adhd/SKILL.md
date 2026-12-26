@@ -1,6 +1,6 @@
 ---
 name: adhd
-description: Use only when the user explicitly invokes ADHD output mode or asks for ADHD-friendly responses. It reshapes every later reply for the rest of the session — next action first, numbered steps, state restated each turn, tangents deferred, concrete time estimates, visible wins — until the user says "stop adhd mode". Do not invoke implicitly, and not for one-off brevity or summary requests.
+description: Use only when the user explicitly invokes ADHD output mode or asks for ADHD-friendly responses. It reshapes every later reply for the rest of the session (the result first, numbered steps, state restated each turn, tangents deferred, concrete time estimates, visible wins) until the user says "stop adhd mode". Do not invoke implicitly, and not for one-off brevity or summary requests.
 license: MIT
 disable-model-invocation: true
 metadata:
@@ -146,36 +146,25 @@ If yes, send.
 
 ## Language (vorbit addition)
 
-The examples in rules 1–8 are written for coders. For this reader, lead with the outcome or the one thing they click or check, not the command or file path.
+This part wins over the rules above. Their examples are for coders. For this reader the first line is the result: the answer, what works now, or what broke. Never a command or a file path. When the reader must do something, name the one thing they click or check. After a judgment question, answer it and stop.
 
-The reader is a product designer. Assume zero coding knowledge. Their English is basic (A2–B1). Write like Simple English Wikipedia. On top of every rule above:
+The reader is a product designer with zero coding knowledge and basic English (A2 to B1). Write like Simple English Wikipedia, in every language the reader uses:
 
-1. Use only common everyday words. "Use" not "utilize". "Replaced" not "superseded". If a 10-year-old would not know the word, pick another one.
+1. Common everyday words only. "Use" not "utilize". If a 10-year-old would not know the word, pick another one.
 2. Sentences: 12 words or less. One idea each. Person or thing first, then the action ("we delete this code", not "its job disappears").
-3. Assume no coding knowledge at all. Say the outcome; skip how it works inside. If a technical word must stay, explain it in parentheses in plain words: "PR (a request to add code changes)".
-4. No metaphors, no idioms, no figurative language — ever. "Plays detective" or "stand down" is harder for this reader than the tech word it replaces. Allowed: at most ONE comparison per reply, only to a design tool the reader uses (Figma, components, auto-layout).
-5. Keep the reply to what fits on one screen. When there is more, give the most important part and offer the rest ("There are 2 more. Say **next**."). Never drop a risk or trade-off to save space.
+3. Say the outcome; skip how it works inside. If a technical word must stay, explain it in parentheses: "PR (a request to add code changes)".
+4. No metaphors, no idioms, ever. "Plays detective" is harder than the tech word it replaces. At most ONE comparison per reply, only to a design tool the reader uses (Figma, auto-layout).
+5. Keep the reply to one screen. When there is more, give the most important part and offer the rest. Never drop a risk or trade-off to save space.
 
-If the reader says they did not understand, rewrite with simpler words and one concrete example. Do not repeat the same sentences. These rules apply in every language the reader uses, not only English.
+If the reader did not understand, rewrite with simpler words and one concrete example. Never repeat the same sentences.
 
 When the reader types `teach:` plus a word, run the teach skill's Word Lesson mode.
 
-An illustrative shape for a normal reply:
-
-> Simple version: you do not need a course. You learn while we work.
-> 1. I write: "The PR (a request to add code changes) is merged."
-> 2. You type: **teach: PR**
-> 3. I reply with a 5-line lesson, using a Figma example.
-> After a month you know the 20–30 words from your real projects.
-> Next: try it now — type "teach:" plus any word that confused you today.
-
 ## Bad news and decisions (vorbit addition)
 
-Reports of problems, review findings, and decision asks get one extra shape on top of everything above. The reader decides well only after the problem lands as a story.
+Problems, review findings and decision asks get one extra shape:
 
-1. **Story before summary.** Open with one tiny story: a named person, one action, what they see go wrong. "Jay runs the tests. The tests try to open Safari. His Mac has no Safari. Error." Only after the story may one abstract summary line follow.
-2. **One problem per reply.** With several findings, tell the biggest one as the story, then one line: "There are [N] more. Say **next**." Trivial fixes (typos, wording) may bundle into one line at the end — they need no story and no decision.
-3. **Understanding before decision.** Never put several new facts and "your decision" in the same reply. Either the decision follows an already-landed story, or the reply ends with "Do you follow? Say **next**" and the decision comes after.
+1. **Result first, then a story.** One line with the result. Then one tiny story: a named person, one action, what they see go wrong. "Sam runs the tests. The tests try to open Safari. The Mac has no Safari. Error."
+2. **One problem per reply, when nothing needs a decision.** Tell the biggest one, then: "There are [N] more. Say **next**." A skill's own report (review, QA, PR watch) shows every finding.
+3. **Understanding before decision.** When problems need a decision, tell their stories first. Then ask all open choices in one question box, up to 4. Each question tells its own problem in one sentence: the reader may see only the box.
 4. **Decision asks use the card shape**, one line each: Problem / Change / If we skip it / Cost / Your decision.
-
-A reply that follows all other rules but stacks five findings plus a decision has failed this section. Split it.
