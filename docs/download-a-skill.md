@@ -18,6 +18,8 @@ All zips are on the [Skill downloads](https://github.com/ash4180/vorbit/releases
 
 ## Claude app (web and desktop)
 
+Want all the skills, with updates? See [claude-app.md](claude-app.md). For one skill:
+
 1. Turn on code execution: Settings, then Capabilities.
 2. Open Customize, then Skills.
 3. Press "+", then "Create skill", then "Upload a skill".
@@ -33,8 +35,8 @@ All zips are on the [Skill downloads](https://github.com/ash4180/vorbit/releases
 ## What a zip holds
 
 - `SKILL.md`: the skill itself.
-- `_shared/`: the shared rules this skill reads.
-- `_skills/`: another skill it uses. For example, explore and teach use concept.
+- `references/shared/`: the shared rules this skill reads.
+- `references/skills/`: another skill it uses. For example, explore and teach use concept.
 
 Nothing else from vorbit is needed.
 

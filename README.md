@@ -20,6 +20,7 @@ bash dev-setup.sh
 Then restart Claude Code. You need Python 3.9 or newer.
 
 For Codex CLI and Gemini CLI, see [docs/setup.md](docs/setup.md).
+For the Claude app, see [docs/claude-app.md](docs/claude-app.md).
 
 ## Skills
 

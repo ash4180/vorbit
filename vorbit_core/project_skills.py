@@ -5,7 +5,8 @@ generates `{codex,gemini}/skills/vorbit-shared/workflows/<name>.md` from it by
 applying a deterministic, per-agent substitution table (tool idioms, storage
 paths, slash-command syntax). It also mirrors skill-local asset directories
 (`references/`, `examples/`, `scripts/`) into the agent skill folders and ships the
-agent-neutral execution contract.
+agent-neutral execution contract. The plugin for the Claude app is built in the
+same run (see `claude_app.py`).
 
 `implement-loop` is intentionally NOT projected: its Claude implementation is
 driven by a Stop hook that other runtimes don't have, so its agent workflows
@@ -25,6 +26,8 @@ import shutil
 import sys
 from pathlib import Path
 from typing import Callable
+
+from vorbit_core import claude_app
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CANONICAL_SKILLS = REPO_ROOT / "skills"
@@ -379,6 +382,7 @@ def write_all() -> None:
             shutil.copytree(
                 source, target, ignore=shutil.ignore_patterns("__pycache__")
             )
+    claude_app.build_plugin(claude_app.APP_PLUGIN)
 
 
 def check_all() -> list[str]:
@@ -402,7 +406,7 @@ def check_all() -> list[str]:
         for source, asset_target in _iter_asset_pairs(agent_key):
             if not _dirs_equal(source, asset_target):
                 stale.append(str(asset_target.relative_to(REPO_ROOT)))
-    return stale
+    return stale + claude_app.stale_files()
 
 
 def main(argv: list[str] | None = None) -> int:

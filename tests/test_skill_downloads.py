@@ -23,7 +23,7 @@ SKILL_NAMES = sorted(
 
 # A path the instructions name: a shared file, a helper skill, or `../<skill>/`.
 LINK = re.compile(
-    r"(?<![\w./-])((?:\.\./)+[a-z_][\w-]*/[\w./-]*[\w-]|(?:\.\./)*_(?:shared|skills)/[\w./-]*[\w-])"
+    r"(?<![\w./-])((?:\.\./)+[a-z_][\w-]*/[\w./-]*[\w-]|references/(?:shared|skills)/[\w./-]*[\w-])"
 )
 
 
@@ -37,8 +37,8 @@ def dist(tmp_path_factory) -> Path:
 def _owner_root(bundle: Path, path: Path) -> Path:
     """Paths in a skill's text are relative to that skill's own folder."""
     relative = path.relative_to(bundle).parts
-    if relative[0] == "_skills":
-        return bundle / "_skills" / relative[1]
+    if relative[:2] == ("references", "skills"):
+        return bundle.joinpath(*relative[:3])
     return bundle
 
 
@@ -55,6 +55,17 @@ def test_bundle_holds_exactly_one_skill_file(dist, name):
 
 
 @pytest.mark.parametrize("name", [n for n in SKILL_NAMES if n not in bundle_skills.NOT_BUNDLED])
+def test_the_claude_app_accepts_the_header(dist, name):
+    """The app refuses a skill with one unknown header field, with a name that
+    is not its folder name, or with a description over 1,024 characters."""
+    header = (dist / name / "SKILL.md").read_text().split("---\n")[1]
+    fields = dict(re.findall(r"^([\w-]+):[ ]?(.*)$", header, re.M))
+    assert set(fields) <= {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+    assert fields["name"] == name
+    assert 0 < len(fields["description"]) <= 1024
+
+
+@pytest.mark.parametrize("name", [n for n in SKILL_NAMES if n not in bundle_skills.NOT_BUNDLED])
 def test_every_named_path_exists_inside_the_bundle(dist, name):
     bundle = dist / name
     missing = []
@@ -62,13 +73,25 @@ def test_every_named_path_exists_inside_the_bundle(dist, name):
         owner = _owner_root(bundle, text_file)
         for link in LINK.findall(text_file.read_text()):
             first = link.lstrip("./").split("/", 1)[0]
-            if first not in {"_shared", "_skills", *SKILL_NAMES}:
+            if first not in {"shared", "references", *SKILL_NAMES}:
                 continue  # an example path such as ../etc/passwd, not a link
             candidates = [(owner / link).resolve(), (text_file.parent / link).resolve()]
             inside = [c for c in candidates if c.is_relative_to(bundle.resolve()) and c.exists()]
             if not inside:
                 missing.append(f"{text_file.relative_to(bundle)}: {link}")
     assert not missing, "\n".join(missing)
+
+
+@pytest.mark.parametrize("name", [n for n in SKILL_NAMES if n not in bundle_skills.NOT_BUNDLED])
+def test_bundle_says_where_its_paths_start(dist, name):
+    """Without the line on top, the model looked for `_shared/` outside the
+    skill folder in 8 of 8 test chats and worked without the shared rules."""
+    bundle = dist / name
+    for entry in [bundle / "SKILL.md", *bundle.glob("references/skills/*/INSTRUCTIONS.md")]:
+        body = entry.read_text().split("---\n", 2)[2].lstrip()
+        assert body.startswith("Every path in this file starts in this skill's own folder"), entry
+    leftovers = [str(p.relative_to(bundle)) for p in bundle.rglob("*.md") if re.search(r"_(?:shared|skills)/", p.read_text())]
+    assert not leftovers, "\n".join(leftovers)
 
 
 @pytest.mark.parametrize("name", [n for n in SKILL_NAMES if n not in bundle_skills.NOT_BUNDLED])

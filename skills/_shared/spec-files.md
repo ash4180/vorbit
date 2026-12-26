@@ -26,6 +26,17 @@ QA evidence is not a spec file. Recordings, screenshots, Playwright reports and 
 - Branch is `main`, `master`, `dev`, `develop`, or `demo`: warn that specs are branch-scoped working documents and confirm before writing.
 - Ensure `<root>/.gitignore` contains a `.vorbit/` line; append it when missing and report the append in the session. Leave the `.gitignore` change uncommitted for the user.
 
+## No repository
+
+A chat in the Claude app has no repository. A folder without git has none either. Then:
+
+1. Root: the folder the user opened for this session. No such folder: the session's own working folder. The paths below it stay the same (`.vorbit/prd.md`).
+2. Skip the branch checks, the `.gitignore` line and every `git worktree` search. Write `Branch: none` in the header.
+3. After each write, hand the user the file itself. They may not see that folder, and the next chat may not have it.
+4. A spec file you need is not in this session: ask the user to attach it.
+
+In a repository, a spec file that says `Branch: none` came from such a session. Ask once if it belongs to this branch. Then write the branch into that line.
+
 ## Branch linkage
 
 - Every spec file records its branch in a `Branch:` line near the top (`prd.md` directly under the H1; the other files in their headers).

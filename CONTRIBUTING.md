@@ -14,7 +14,7 @@ Vorbit packages four layers:
 ## Repository Layout
 ```text
 vorbit/
-├── .claude-plugin/plugin.json # Claude Code plugin manifest
+├── .claude-plugin/            # Claude Code plugin manifest, and the marketplace file that offers both plugins
 ├── vorbit_core/               # Config, rule resolution, skill projection, GitHub MCP, safe sync
 ├── skills/                    # Canonical skills (single authored source)
 │   └── _shared/               # Contracts and knowledge every skill reads
@@ -23,7 +23,8 @@ vorbit/
 ├── rules/                     # Versioned copies of shared rules for ~/.vorbit/rules/ (Codex, Gemini)
 ├── codex/skills/              # Codex CLI skills (workflows GENERATED from skills/)
 ├── gemini/skills/             # Gemini CLI skills (workflows GENERATED from skills/)
-├── ClaudeApp/                 # Hand-maintained upload copies for the Claude desktop app
+├── claude-app/                # Plugin for the Claude app (all GENERATED from skills/)
+├── ClaudeApp/                 # Old hand-made copies for the Claude desktop app. claude-app/ replaces them
 ├── scripts/
 │   ├── setup-codex.sh         # Install Codex skills and GitHub MCP
 │   ├── sync-codex-skills.sh   # Install Codex skills
@@ -41,17 +42,16 @@ vorbit/
 ## Editing Skills
 
 `skills/<name>/SKILL.md` is the single source of truth. After editing a canonical
-skill, regenerate the Codex/Gemini projections. Never edit the generated files
-under `<agent>/skills/vorbit-shared/workflows/` or the mirrored asset directories:
+skill, regenerate the Codex/Gemini projections and the Claude app plugin. Never edit
+the generated files under `<agent>/skills/vorbit-shared/workflows/`, the mirrored asset
+directories or `claude-app/`:
 
 ```bash
 python3 -m vorbit_core.project_skills --write   # regenerate
 python3 -m vorbit_core.project_skills --check   # exit 1 if anything is stale
 ```
 
-Two things are synced by hand:
-- The `description` line in `codex/skills/vorbit-<name>/SKILL.md` and `gemini/skills/vorbit-<name>/SKILL.md`. `pytest` (`test_agent_skill_sets_and_descriptions_stay_in_sync`) fails when they drift.
-- The `ClaudeApp/` upload copies.
+One thing is synced by hand: the `description` line in `codex/skills/vorbit-<name>/SKILL.md` and `gemini/skills/vorbit-<name>/SKILL.md`. `pytest` (`test_agent_skill_sets_and_descriptions_stay_in_sync`) fails when they drift.
 
 `pytest` fails (`test_projected_outputs_are_fresh`) when a canonical edit lands
 without regeneration. The only hand-written agent workflow is `implement-loop.md`.
