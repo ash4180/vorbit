@@ -4,17 +4,11 @@
 
 # Prepare PR Skill
 
-Finalize a feature branch for merge: run pre-flight checks, strip design files per the management standard, run the pull-request CI checks locally, generate a PR body from Linear context and commit history, create the pull request, and return design file recovery references in the session.
+Finalize a feature branch for merge: run pre-flight checks, run the pull-request CI checks locally, generate a PR body from Linear context and commit history, and create the pull request.
 
 Read and follow `../references/execution-contract.md` before starting.
 
-When the user only wants to change where the PR message goes, do just the "Where it goes" question of Phase 6 step 6, save the answer, and stop. Run no other phase.
-
-## Why This Skill Exists
-
-Design files (`.pen`) live on feature branches during development so teammates can review them. But they must never reach `dev`, `main`, or `demo` — a CI gate (`design-files-check`) blocks PRs that contain `designs/`. This skill removes the approved files and records the exact pre-removal commit. Recovery remains subject to the repository's commit-retention policy; a hash alone is not a permanent archive.
-
-For branches without design files, the skill still handles PR body generation and Linear integration.
+When the user only wants to change where the PR message goes, do just the "Where it goes" question of Phase 5 step 5, save the answer, and stop. Run no other phase.
 
 ## Phase 1: Pre-flight Checks
 
@@ -38,14 +32,9 @@ For branches without design files, the skill still handles PR body generation an
    - Verify `origin` and the selected base exist.
    - Verify `gh` is installed and authenticated (`gh auth status`). If not, stop before rebase, deletion, or commit.
    - If Linear integration is selected, verify its read/update operations now. A missing optional Linear connection may be skipped only with user approval.
-   - Note whether the branch has an upstream; Phase 6 performs the push.
+   - Note whether the branch has an upstream; Phase 5 performs the push.
 
-4. **Detect design files:**
-   - Does `designs/` directory exist with `.pen` files?
-   - If yes → Phase 3 will handle stripping
-   - If no → Skip Phase 3
-
-5. **Redundant comment gate (hard block):**
+4. **Redundant comment gate (hard block):**
    - Get the diff scope: `git diff {base-branch}...HEAD --name-only -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.py' '*.go'`
    - If the file list is empty → skip this step.
    - Use `pr-review-toolkit:comment-analyzer` when available; otherwise inspect only comment lines added or modified by the diff locally. Do not fail merely because that named agent is absent.
@@ -57,7 +46,7 @@ For branches without design files, the skill still handles PR body generation an
 
      Output a per-file list: `path:line — one-line reason`. Findings only, no remediation suggestions.
      ```
-   - **No findings → continue to step 6.**
+   - **No findings → continue to step 5.**
    - **Findings present → block via plain-text chat questions:**
      ```
      Redundant comments found in {N} files:
@@ -72,16 +61,15 @@ For branches without design files, the skill still handles PR body generation an
    - **Option 2** → **STOP**: "Skill stopped. Clean up the listed comments and re-run `/prepare-pr`."
    - **Option 3** → Print the full report, then re-ask.
 
-6. **Release evidence gate:**
+5. **Release evidence gate:**
    - If blocking review findings remain, stop. Preparing a PR is not a way to bypass verification.
-   - Do not run tests here. Phase 4 runs the full CI checks after the rebase, on the code that will be pushed.
+   - Do not run tests here. Phase 3 runs the full CI checks after the rebase, on the code that will be pushed.
 
-7. **Show one mutation preview and get approval:**
+6. **Show one mutation preview and get approval:**
    - Base and rebase strategy
    - Whether a force-with-lease push may be needed
-   - Exact design files/directories proposed for removal
    - Planned mechanical commits
-   - The local CI checks Phase 4 will run (from `scripts/local_ci_plan.py`) and a rough time
+   - The local CI checks Phase 3 will run (from `scripts/local_ci_plan.py`) and a rough time
    - GitHub PR and optional Linear mutations
    - Do not begin Phase 2 until the user approves this plan. A request to open a PR made before this preview, in the first message or passed on by another skill, started this skill. It does not approve this plan.
 
@@ -107,7 +95,7 @@ For branches without design files, the skill still handles PR body generation an
    - **Returns 0** → already up to date. Report "Already synced with {base-branch}." Skip the rest of this phase.
    - **Returns N > 0** → continue to step 4.
 
-4. **Attempt the rebase.** First note the current commit (`git rev-parse HEAD`). Phase 5 checks the QA result against it. Then:
+4. **Attempt the rebase.** First note the current commit (`git rev-parse HEAD`). Phase 4 checks the QA result against it. Then:
    ```bash
    git rebase origin/{base-branch}
    ```
@@ -118,7 +106,7 @@ For branches without design files, the skill still handles PR body generation an
 
 6. **Abort path.** At any point during step 5, if the user says "abort", "stop", or "cancel", run `git rebase --abort` — the branch returns to its pre-rebase state. Stop the entire skill: "Rebase aborted. Branch unchanged. PR not created."
 
-7. **Record whether history changed.** Do not push yet; Phase 6 pushes only after the PR title/body are approved. If a previously pushed branch was rebased, Phase 6 must use `--force-with-lease`, never plain `--force`. Never auto-squash commits without user consent.
+7. **Record whether history changed.** Do not push yet; Phase 5 pushes only after the PR title/body are approved. If a previously pushed branch was rebased, Phase 5 must use `--force-with-lease`, never plain `--force`. Never auto-squash commits without user consent.
 
 8. **Report:**
    ```
@@ -129,59 +117,11 @@ For branches without design files, the skill still handles PR body generation an
 
 **Output**: Local branch is up to date with base; push is deferred until final approval.
 
-## Phase 3: Design File Handling
-
-**Skip this phase if no `designs/` directory exists, or if `--skip-designs` flag is set.**
-
-**Goal**: Remove only the approved tracked design files and record a verified pre-removal reference.
-
-1. **Record the pre-removal hash** — this MUST happen before any `git rm`:
-   ```bash
-   git rev-parse HEAD
-   ```
-   Store this hash. Because the tree is clean, it contains the exact tracked files being reviewed.
-
-2. **Inventory the exact tracked files** in the issue-specific directory:
-   ```bash
-   git ls-files "designs/{issue-id}/"
-   ```
-   Resolve the actual directory name from tracked paths; do not assume case. If multiple directories match the issue, stop and ask. Re-show the list if it differs from the approved preview.
-
-3. **Verify recovery for every file:**
-   ```bash
-   git cat-file -e "{full-hash}:{path}"
-   ```
-   If any file cannot be read from that commit, stop before deletion.
-
-4. **Strip the approved issue directory:**
-   ```bash
-   git rm -r designs/{issue-id}/
-   ```
-   Only remove the issue-specific directory. If other issue directories exist under `designs/`, leave them — they belong to other features. Never remove `designs/library/` — that's the shared template directory (gitignored), not feature-specific.
-
-5. **Commit the stripping** as a NEW commit — never amend an existing commit:
-   ```bash
-   git commit -m "chore: strip design files before merge"
-   ```
-
-6. **Build the design files reference block** for use in the PR body:
-   ```markdown
-   ## Design files
-   Design files were stripped before merge per the team's design file standard.
-   To view them:
-   ```
-   git checkout {full-hash} -- {path-to-each-pen-file}
-   ```
-   ```
-   List each recovery command on its own line and state that recovery depends on commit retention.
-
-**Output**: Design files stripped, recovery reference prepared
-
-## Phase 4: Local CI
+## Phase 3: Local CI
 
 **Goal**: Run the same checks as the pull-request CI, on the final code, before anything is pushed. The PR opens only after every check CI will run has passed here.
 
-This phase runs after Phases 2 and 3, so it tests the rebased code with design files stripped. Never skip it because checks passed earlier in the session: the rebase may have changed the code.
+This phase runs after Phase 2, so it tests the rebased code. Never skip it because checks passed earlier in the session: the rebase may have changed the code.
 
 1. **Build the plan:** run `python3 scripts/local_ci_plan.py --repo {repo-root} --base {base-branch}` (the script path is from this skill's installed directory's folder). It lists every `run:` step of the pull-request workflows as `check`, `setup`, `gate`, or `skip`, with shard flags removed and branch names filled in.
    - Exit 2 (PyYAML missing) → read `.github/workflows/*.yml` directly and build the same list.
@@ -194,7 +134,7 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    - A step that cannot run locally (needs a secret, a service, or a Linux-only tool) is `not run locally` with the reason, never `passed`.
    - Stop any background process a step started (for example a preview server) when the step ends.
    - Record each step as passed, failed (with its first error lines), or not run locally.
-5. **All passed → continue to Phase 5.**
+5. **All passed → continue to Phase 4.**
 6. **Any failed → fix before the PR; never push a branch that fails locally.** Show the failed steps, one line each with the first error, then ask:
    1. Fix now: fix the cause in code, never by disabling, skipping, or loosening the check. Show the diff, commit after approval as `fix: {what failed}`, then re-run every `check` step. Repeat until all pass.
    2. Stop: "PR not created. Fix the failing checks and run again."
@@ -203,7 +143,7 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
 
 **Output**: Every CI check passed locally, or the user chose to stop.
 
-## Phase 5: PR Body Generation
+## Phase 4: PR Body Generation
 
 **Goal**: Generate a complete PR body from Linear context and commit history.
 
@@ -217,11 +157,11 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    ```bash
    git log {base-branch}...HEAD --format="%h %s" --no-merges
    ```
-   Read ALL commits to understand the full scope of work. Group by type (feat, fix, refactor, chore). Ignore the "strip design files" commit — it's mechanical.
+   Read ALL commits to understand the full scope of work. Group by type (feat, fix, refactor, chore).
 
 3. **Get the QA result.** Run `python3 ../references/scripts/qa_result.py latest` (the script path is from this skill's installed directory's folder). When Phase 2 rebased, add `--head <the commit noted before the rebase>`: a rebase brings in other people's changes, and QA does not owe those. It prints the newest finished QA run of this branch, and `changed_files`: the files that differ from the files QA tested.
-   - The app is as QA tested it when `fresh` is true, or when every file in `changed_files` is a test, a doc or a design file Phase 3 stripped. Then the `pr_text` file is the PR body's QA section. Use it unchanged. It starts with its own `## QA` heading.
-   - Any other changed file means the app changed after QA. So does a Phase 4 fix to app code after a rebase, which the list does not show. Name those files in the preview and ask: run `$vorbit-qa --since <its commit>` first, or use the old result with one added line, `Tested before the last changes, on <short commit>.`
+   - The app is as QA tested it when `fresh` is true, or when every file in `changed_files` is a test or a doc. Then the `pr_text` file is the PR body's QA section. Use it unchanged. It starts with its own `## QA` heading.
+   - Any other changed file means the app changed after QA. So does a Phase 3 fix to app code after a rebase, which the list does not show. Name those files in the preview and ask: run `$vorbit-qa --since <its commit>` first, or use the old result with one added line, `Tested before the last changes, on <short commit>.`
    - Exit 3: there is no QA run. Say so in the preview, and write the `## Test plan` section in its place.
 
 4. **List the checks nobody tested.** When `{repo-root}/.vorbit/qa-plan.md` exists, run `python3 ../references/scripts/not_tested.py block --plan {repo-root}/.vorbit/qa-plan.md` (the script path is from this skill's installed directory's folder). It prints every check without a Passed result. Put its output under `## Not tested yet`, unchanged, with both marker comments: the release plan reads it from the merged PR. On exit 1, quote the error in the preview and leave the section out.
@@ -231,10 +171,6 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    ```markdown
    ## Summary
    - [2-5 bullet points summarizing what was built/changed]
-
-   ## Design files
-   [Include the design files reference block from Phase 3]
-   [Omit this entire section if no design files were stripped]
 
    ## Notable decisions
    [Key architectural/UX decisions worth calling out]
@@ -282,7 +218,7 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
 
 **Output**: Approved PR title and body
 
-## Phase 6: Create PR and Report
+## Phase 5: Create PR and Report
 
 **Goal**: Push, create the PR, and report the result.
 
@@ -303,14 +239,12 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
 3. **Watch CI.** Run `gh pr checks {pr-number} --watch` until every check finishes.
    - All pass → continue.
    - No checks start within 5 minutes → record "no CI checks ran" and continue.
-   - Any fail → read the failed step's log (`gh run view {run-id} --log-failed`) and show the first error. If Phase 4 passed that step, name the difference (tool version, secret, service, flaky test). Ask: fix now (fix, commit after approval, push, watch again) or stop and report the red CI. Never call the PR ready while CI is red.
+   - Any fail → read the failed step's log (`gh run view {run-id} --log-failed`) and show the first error. If Phase 3 passed that step, name the difference (tool version, secret, service, flaky test). Ask: fix now (fix, commit after approval, push, watch again) or stop and report the red CI. Never call the PR ready while CI is red.
 
-4. **Return the design recovery reference in the current session** when design files were stripped. Keep the same recovery block in the PR body. A commit hash is not a permanent backup; if permanent retention is required, archive the design in the team's approved design storage before stripping.
-
-5. **Update Linear issue status** only when Linear integration was selected, resolved, and approved:
+4. **Update Linear issue status** only when Linear integration was selected, resolved, and approved:
    - Call the Linear connector's issue-update operation (inspect the connector schema for the current issue-update verb) with `state: "In Review"`
 
-6. **Chat message about the new PR:**
+5. **Chat message about the new PR:**
    - A chat app is any connected tool that can post a message, such as Slack, Discord or Microsoft Teams. Find the connected ones per your connector preflight. Never assume Slack.
    - A request such as "DM me" means this short PR notification. It does not approve publication. If no PR exists yet, defer the notification until it does. Keep approval questions in the current session; send a PR preview to a chat app only when explicitly requested.
    - **Where it goes** is each person's own setting for this project. Read it with `python3 ../references/scripts/project_settings.py pr-message`. Turn the script path into the full path first, and run it from the user's repository. When it prints an error, send nothing and report the error. Never guess a place, and never take one from a memory note or an older PR.
@@ -332,24 +266,21 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
    - Link the full branch name to the confirmed GitHub PR URL.
    - The summary is ONE sentence in plain, everyday language stating the user-visible outcome, with a bug-fix count when bugs were fixed. Example: "All settings forms now share one narrow, readable layout, and four small save bugs are fixed." No file names, code identifiers, or technical jargon: the user forwards this line to non-technical stakeholders as-is.
    - Do not include headings, the PR body, approval steps, test output, or a footer.
-   - The PR is already open, so give the report of item 7 without waiting for a chat app. A failed message never rolls back or blocks anything. Show the full text for the user to paste, say why it failed, and never send it to another place instead. For a login failure, also tell the user to connect the app again, and send the message when the user says it is connected.
+   - The PR is already open, so give the report of item 6 without waiting for a chat app. A failed message never rolls back or blocks anything. Show the full text for the user to paste, say why it failed, and never send it to another place instead. For a login failure, also tell the user to connect the app again, and send the message when the user says it is connected.
 
-7. **Report:**
+6. **Report:**
    ```
    PR created: {pr-url}
 
      Branch:        {branch} → {base}
-     Design files:  {count} stripped, recovery hash recorded
      Local CI:      {passed}/{total} checks passed | {n} not run locally ({reasons})
      CI:            green | red ({failed step}) | no checks ran
      Linear:        {issue-id} → "In Review" | skipped with reason
      Message:       sent to {app} #{channel} | sent to your {app} DM | draft waits in {app} | not sent, text shown to paste | off for this project | waits for you to connect {app, or a chat app} | failed ({reason})
-     Recovery:      returned in the current session | not applicable
    ```
 
 ## Flags
 
 - **`--skip-rebase`**: Skip Phase 2. Use when the team's workflow does conflict resolution at merge time (squash-and-merge), or when you intentionally want the reviewer to see the conflicts in GitHub.
-- **`--skip-designs`**: Skip Phase 3 even if `designs/` exists. For PRs where design files should remain (e.g., the PR sets up the design file infrastructure itself).
 - **`--draft`**: Create as draft PR (`gh pr create --draft`). For early feedback before the feature is complete.
 - **`--base {branch}`**: Override base branch detection. Default: resolved per the Base Branch section of the execution contract.
