@@ -1,6 +1,6 @@
 ---
 name: prepare-pr
-description: Use only when the user explicitly asks to finalize the current feature branch, strip design files for merge, or open a GitHub pull request. It checks and may rebase the branch, can remove and commit design files, runs the repository's pull-request CI checks locally and fixes failures before pushing, pushes commits, creates the approved PR, and may update Linear. Requires a non-protected branch plus GitHub access, and asks before it commits any file left uncommitted; do not use for code review, commit-only requests, or generic Git advice.
+description: Use only when the user explicitly asks to finalize the current feature branch, strip design files for merge, open a GitHub pull request, or change where this project's pull request messages go. It checks and may rebase the branch, can remove and commit design files, runs the repository's pull-request CI checks locally and fixes failures before pushing, pushes commits, creates the approved PR, and may update Linear. Requires a non-protected branch plus GitHub access, and asks before it commits any file left uncommitted; do not use for code review, commit-only requests, or generic Git advice.
 ---
 
 # Prepare PR Skill
@@ -8,6 +8,8 @@ description: Use only when the user explicitly asks to finalize the current feat
 Finalize a feature branch for merge: run pre-flight checks, strip design files per the management standard, run the pull-request CI checks locally, generate a PR body from Linear context and commit history, create the pull request, and return design file recovery references in the session.
 
 Read and follow `../_shared/execution-contract.md` before starting.
+
+When the user only wants to change where the PR message goes, do just the "Where it goes" question of Phase 6 step 6, save the answer, and stop. Run no other phase.
 
 ## Why This Skill Exists
 
@@ -309,18 +311,29 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
 5. **Update Linear issue status** only when Linear integration was selected, resolved, and approved:
    - Call the Linear connector's issue-update operation (`save_issue` in the vorbit Claude plugin) with `state: "In Review"`
 
-6. **Send a Slack DM to the user** (skip silently when no Slack connection exists):
-   - A request such as "DM me" means this short PR notification. It does not approve publication. If no PR exists yet, defer the notification until it does. Keep approval questions in the current session; send a PR preview to Slack only when explicitly requested.
-   - Resolve the Slack connector per `_shared/mcp-tool-routing.md` and send a direct message to the current logged-in user.
+6. **Chat message about the new PR:**
+   - A chat app is any connected tool that can post a message, such as Slack, Discord or Microsoft Teams. Find the connected ones per `_shared/mcp-tool-routing.md`. Never assume Slack.
+   - A request such as "DM me" means this short PR notification. It does not approve publication. If no PR exists yet, defer the notification until it does. Keep approval questions in the current session; send a PR preview to a chat app only when explicitly requested.
+   - **Where it goes** is each person's own setting for this project. Read it with `python3 ../_shared/scripts/project_settings.py pr-message`. Turn the script path into the full path first, and run it from the user's repository. When it prints an error, send nothing and report the error. Never guess a place, and never take one from a memory note or an older PR.
+   - `pr_message` is null and a chat app is connected → ask once with AskUserQuestion: a channel (the user names it), only my DM, or no message. Name the connected apps in the question. With more than one, ask which app too. For a channel, find its id with that app's channel search, private channels included. Only the exact name counts. No exact match: ask again. Save the answer with the same command plus `--to channel --app {app} --id {id} --name {name}`, `--to dm --app {app}` or `--to none`. Later PRs in this project do not ask again.
+   - `pr_message` is null and no chat app is connected → do not skip. Say that no chat app is connected, then ask with AskUserQuestion: connect one now, or no message. "No message" saves `--to none`, so later PRs do not ask. For "connect one now", tell the user how: Run `/mcp` to connect, then retry. When the user says it is connected, look for the app again and go on with the question above. Until then save nothing, so the next PR asks again.
+   - The user asks to change the PR channel, at any time → ask the same question again and save over the old answer. No PR is needed for this. With no chat app connected, ask the connect question above.
+   - The user names another place for this one PR, such as "DM me" → send it there instead of the saved place, and leave the setting as it is. Do not ask the question above for this PR. With more than one app and none named, ask only which app.
+   - The saved `app` is not connected now → show the full text for the user to paste, and tell the user to connect that app again. Send the message when the user says it is connected. Keep the setting, and never switch to another app.
+   - `channel` → ask whom to tag for this PR. "Nobody" is a valid answer. Find each person with the app's user search, and ask when a name does not fit exactly one person. Then send the message to that channel.
+   - `dm` → send it as a direct message to the current logged-in user.
+   - `none` → send nothing.
+   - Send without one more question. When the user's own rules ask for a draft, save a draft instead, and tell the user it waits for them to send. No draft possible: send nothing, and show the text for the user to paste.
    - Message has exactly two non-empty lines with one newline between them:
      ```
      [{branch-name}]({pr-url})
      {one-sentence summary}
      ```
+   - Write the link and the mentions the way that app does. In a channel, the tagged people go at the end of the second line.
    - Link the full branch name to the confirmed GitHub PR URL.
-   - The summary is ONE sentence in plain, everyday language stating the user-visible outcome — include a bug-fix count when bugs were fixed. Example: "All settings forms now share one narrow, readable layout, and four small save bugs are fixed." No file names, code identifiers, or technical jargon: the user forwards this line to non-technical stakeholders as-is.
+   - The summary is ONE sentence in plain, everyday language stating the user-visible outcome, with a bug-fix count when bugs were fixed. Example: "All settings forms now share one narrow, readable layout, and four small save bugs are fixed." No file names, code identifiers, or technical jargon: the user forwards this line to non-technical stakeholders as-is.
    - Do not include headings, the PR body, approval steps, test output, or a footer.
-   - A Slack failure never rolls back or blocks anything — record it for the report.
+   - The PR is already open, so give the report of item 7 without waiting for a chat app. A failed message never rolls back or blocks anything. Show the full text for the user to paste, say why it failed, and never send it to another place instead. For a login failure, also tell the user to connect the app again, and send the message when the user says it is connected.
 
 7. **Report:**
    ```
@@ -331,7 +344,7 @@ This phase runs after Phases 2 and 3, so it tests the rebased code with design f
      Local CI:      {passed}/{total} checks passed | {n} not run locally ({reasons})
      CI:            green | red ({failed step}) | no checks ran
      Linear:        {issue-id} → "In Review" | skipped with reason
-     Slack DM:      sent | skipped (no Slack connection) | failed ({reason})
+     Message:       sent to {app} #{channel} | sent to your {app} DM | draft waits in {app} | not sent, text shown to paste | off for this project | waits for you to connect {app, or a chat app} | failed ({reason})
      Recovery:      returned in the current session | not applicable
    ```
 
