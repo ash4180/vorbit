@@ -294,7 +294,7 @@ Implementation order is calculated independently for each story section:
 - Group parallel work within same phase
 - Include only tasks that belong to the story section being reported
 
-Next: run `/vorbit:ticket` to post story summaries, then select a story whose prerequisites are satisfied and start its first pending task with `/vorbit:implement:implement <task-id>` (in Claude Code), or explicitly start its loop with `/vorbit:implement:implement <story-id> --loop` (in Claude Code).
+Next: run `/vorbit:ticket` to post story summaries, then select a story whose prerequisites are satisfied and start its first pending task with `/vorbit:implement <task-id>`, or explicitly start its loop with `/vorbit:implement <story-id> --loop`.
 
 ---
 

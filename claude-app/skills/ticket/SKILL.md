@@ -24,7 +24,7 @@ Before any Linear call, read `references/shared/mcp-tool-routing.md`. Verb names
 
 ## Step 2: Verify Linear and Resolve Team
 
-1. Use the connector's verified lightweight identity/read operation to verify auth/session. On failure, tell the user to reconnect it in the app (Customize, then Connectors) and stop.
+1. Use the connector's verified lightweight identity/read operation to verify auth/session. On failure, tell the user to reconnect it (in the app: Customize, then Connectors; in Claude Code: `/mcp`) and stop.
 2. Use its verified team-list operation with a scoped limit (for example 10-20). If multiple teams exist, ask the user which one.
 3. Use its verified project-list operation scoped to the selected team. If multiple projects exist, ask; if none exist, omit the project field.
 

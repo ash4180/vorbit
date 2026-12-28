@@ -4,6 +4,11 @@ In a chat, a skill can read only its own folder. So the app gets the
 self-contained copies that `bundle_skills` makes, together as one plugin.
 `.claude-plugin/marketplace.json` offers that plugin as `vorbit-app`.
 
+The plugin is complete: every skill, command, agent and hook. The desktop app
+also gives account plugins to its Claude Code. There this copy replaces the
+installed vorbit, because both have the same name. A part that is missing here
+is then missing in Claude Code too.
+
 Nothing in `claude-app/` is written by hand. This rebuilds it:
     python3 -m vorbit_core.project_skills --write
 """
@@ -16,34 +21,50 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from vorbit_core.bundle_skills import CANONICAL_SKILLS, REPO_ROOT, build_bundle
+from vorbit_core.bundle_skills import CANONICAL_SKILLS, IGNORED, REPO_ROOT, build_bundle
 
 APP_PLUGIN = REPO_ROOT / "claude-app"
 
-# These need a terminal, git and a project folder. A chat in the app has none of them.
-NOT_IN_APP = frozenset({"implement", "implement-loop", "pr-watch", "prepare-pr", "qa", "review", "tutorial"})
+# These need a terminal, git and a project folder. A normal chat has none of them.
+NEEDS_PROJECT = frozenset({"implement", "implement-loop", "pr-watch", "prepare-pr", "qa", "review", "tutorial"})
+PROJECT_NOTE = (
+    "This skill needs a terminal, git and the project folder. "
+    "A normal chat has none of them. There, say so, tell the user to open the project in Claude Code "
+    "(the Code tab of the desktop app also works), and stop.\n"
+)
+
+# The parts of the full plugin that are copied as they are.
+COPIED = ("agents", "commands", "hooks/hooks.json", "hooks/scripts")
 
 DESCRIPTION = (
-    "Vorbit for the Claude app: explore ideas, write requirements and task plans, draw concepts "
-    "and prototypes, and work in Figma, FigJam, Webflow and Linear."
+    "Vorbit for the Claude app: explore ideas, write requirements and task plans, draw concepts and "
+    "prototypes, and work in Figma, FigJam, Webflow and Linear. In Claude Code also: build, review and test."
 )
-COMMAND = re.compile(r"`/vorbit:(?:[a-z]+:)?([a-z-]+)([^`\n]*)`")
+COMMAND = re.compile(r"/vorbit:(?:[a-z]+:)?([a-z-]+)")
+# A command whose skill has another name.
+SKILL_OF_COMMAND = {"code-review": "review"}
 
 
 def app_skills() -> list[str]:
-    return sorted({path.parent.name for path in CANONICAL_SKILLS.glob("*/SKILL.md")} - NOT_IN_APP)
+    return sorted(path.parent.name for path in CANONICAL_SKILLS.glob("*/SKILL.md"))
 
 
 def _for_app(text: str) -> str:
-    """Name each command the way the app knows it, and say which ones it does not have."""
+    """Name each command by its skill: a chat knows the skills, not the command folders."""
 
     def command(match: re.Match[str]) -> str:
-        name, arguments = match.groups()
-        return f"`/vorbit:{name}{arguments}`" if name in app_skills() else f"{match.group(0)} (in Claude Code)"
+        name = match.group(1)
+        return f"/vorbit:{SKILL_OF_COMMAND.get(name, name)}"
 
     return COMMAND.sub(command, text).replace(
-        "run `/mcp` to reconnect", "reconnect it in the app (Customize, then Connectors)"
+        "run `/mcp` to reconnect", "reconnect it (in the app: Customize, then Connectors; in Claude Code: `/mcp`)"
     )
+
+
+def _add_project_note(entry: Path) -> None:
+    _, header, body = entry.read_text().split("---\n", 2)
+    paths_line, rest = body.lstrip("\n").split("\n", 1)
+    entry.write_text(f"---\n{header}---\n\n{paths_line}\n\n{PROJECT_NOTE}{rest}")
 
 
 def build_plugin(target: Path) -> None:
@@ -52,6 +73,16 @@ def build_plugin(target: Path) -> None:
     for name in app_skills():
         for text_file in build_bundle(name, target / "skills").rglob("*.md"):
             text_file.write_text(_for_app(text_file.read_text()))
+        if name in NEEDS_PROJECT:
+            _add_project_note(target / "skills" / name / "SKILL.md")
+
+    for part in COPIED:
+        source, dest = REPO_ROOT / part, target / part
+        if source.is_dir():
+            shutil.copytree(source, dest, ignore=IGNORED)
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, dest)
 
     # The same name as the full plugin, so Claude Code never loads both.
     # No version: then every new commit on main counts as an update.
