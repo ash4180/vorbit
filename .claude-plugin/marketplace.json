@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "local",
+  "description": "Vorbit for Claude Code and for the Claude app",
+  "owner": { "name": "ash" },
+  "plugins": [
+    {
+      "name": "vorbit",
+      "description": "For Claude Code: the full product workflow, from research to a merged pull request",
+      "source": "./",
+      "category": "development"
+    },
+    {
+      "name": "vorbit-app",
+      "description": "For the Claude app: research, requirements, plans, concepts, prototypes, Figma, FigJam, Webflow and Linear tickets",
+      "source": "./claude-app",
+      "category": "design"
+    }
+  ]
+}
