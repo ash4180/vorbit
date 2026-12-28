@@ -72,6 +72,7 @@ In Codex or Gemini, call the matching `$vorbit-*` skill. Or describe what you wa
 2. It holds the PRD, the plan and the QA plan.
 3. Git ignores the folder, so these files stay on your computer. QA recordings and results stay in `~/.vorbit/qa/`, outside the repo.
 4. The next skill in the chain reads them.
+5. The first time `prepare-pr` opens a pull request in a project, it asks where the message about it goes: a channel, only your DM, or no message. It works with the chat app you connected, such as Slack, Discord or Teams. With none connected, it tells you how to connect one. It saves your answer in `~/.vorbit/projects/<host>/<owner>/<repo>/settings.json`, on your computer only. To change it, say "change the PR channel".
 
 Details: [docs/spec-files.md](docs/spec-files.md).
 

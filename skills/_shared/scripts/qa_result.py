@@ -138,9 +138,12 @@ def tree_of_files(worktree: str) -> str:
         return git("-C", worktree, "write-tree", env=env)
 
 
-def qa_home() -> Path:
-    """Share by remote host and path, or by common Git directory for local projects."""
-    root = Path.home() / ".vorbit" / "qa"
+def project_folder(area: str) -> Path:
+    """The project's folder in ~/.vorbit/<area>/, outside every worktree.
+
+    Share by remote host and path, or by common Git directory for local projects.
+    """
+    root = Path.home() / ".vorbit" / area
     remote = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
     if "://" not in remote:
         remote = re.sub(r"^([^/:]+):", r"ssh://\1/", remote)
@@ -155,6 +158,10 @@ def qa_home() -> Path:
     if any(part in ("", ".", "..") for part in (host, *parts)):
         raise Problem("invalid repository path in origin")
     return root.joinpath(host, *parts)
+
+
+def qa_home() -> Path:
+    return project_folder("qa")
 
 
 def home(args: argparse.Namespace) -> int:

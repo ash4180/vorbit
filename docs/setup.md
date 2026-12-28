@@ -76,6 +76,7 @@ Claude Code reads `.claude/rules/` in each project instead.
   - **GitHub CLI or equivalent authenticated GitHub tooling**: prepare-pr
   - **Playwright**: qa runs every check as a recorded Playwright test. Without it, qa needs a browser tool that records video
   - **Slack**: optional. review, qa and pr-watch search prior discussion before they suggest a follow-up ticket. pr-watch reads the thread and saves a draft reply
+  - **A chat app, such as Slack, Discord or Teams**: optional. prepare-pr sends a short message about the new pull request. It asks once per project where that goes: a channel, only your DM, or no message. The answer is in `~/.vorbit/projects/<host>/<owner>/<repo>/settings.json` on your computer. To change it, say "change the PR channel" or edit the file. Without a chat app, prepare-pr tells you how to connect one. Pick "no message" and it does not ask again
   - **Orca CLI**: pr-watch only. It uploads screenshots into a PR comment through the Orca browser
   - **ffmpeg and Pillow**: qa only. They join the QA clips into the review recording
   - **Notion or Anytype**: optional copies of exploration docs and tutorials. They are not canonical PRD providers
