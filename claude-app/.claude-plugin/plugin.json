@@ -1,6 +1,6 @@
 {
   "name": "vorbit",
-  "description": "Vorbit for the Claude app: explore ideas, write requirements and task plans, draw concepts and prototypes, and work in Figma, FigJam, Webflow and Linear.",
+  "description": "Vorbit for the Claude app: explore ideas, write requirements and task plans, draw concepts and prototypes, and work in Figma, FigJam, Webflow and Linear. In Claude Code also: build, review and test.",
   "author": {
     "name": "Ash"
   }
